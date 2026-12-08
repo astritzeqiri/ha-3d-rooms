@@ -59,6 +59,34 @@ class CustomEntityTests(unittest.TestCase):
         clean = models.validate_component(view, ["hall"])
         self.assertEqual(clean["markers"], {"_entities": {"e1": {"entity": "sensor.a", "position": [0.0, 1.0, 0.0]}}})
 
+    def test_value_display_options_are_kept_and_checked(self):
+        rules = [{"test": "above", "value": 50, "text": " High {value} ", "color": "#FF9800"},
+                 {"test": "is", "value": "cleaning", "text": "Busy"},
+                 {"test": "below", "value": 1.5, "color": "#2196f3"}]
+        clean = models.validate_markers({"_entities": {
+            "e1": {"entity": "sensor.cost", "position": [0, 0, 0], "display": "chip", "show_name": False,
+                   "attribute": "last_month", "precision": 2, "unit": " € ", "rules": rules},
+            "e2": {"entity": "sensor.b", "position": [0, 0, 0], "display": "icon", "unit": ""}}})
+        self.assertEqual(clean["_entities"]["e1"], {
+            "entity": "sensor.cost", "position": [0.0, 0.0, 0.0], "show_name": False, "display": "chip",
+            "attribute": "last_month", "precision": 2, "unit": "€",
+            "rules": [{"test": "above", "value": 50, "text": "High {value}", "color": "#ff9800"},
+                      {"test": "is", "value": "cleaning", "text": "Busy"},
+                      {"test": "below", "value": 1.5, "color": "#2196f3"}]})
+        # The default display is not stored; an empty unit (hide it) is.
+        self.assertEqual(clean["_entities"]["e2"], {"entity": "sensor.b", "position": [0.0, 0.0, 0.0], "unit": ""})
+        ok = {"entity": "sensor.a", "position": [0, 0, 0]}
+        for bad in ({"display": "big"}, {"show_name": "yes"}, {"attribute": "bad attr"}, {"precision": 5},
+                    {"precision": True}, {"unit": "x" * 17}, {"rules": {}},
+                    {"rules": [{"test": "is", "value": "on"}]},
+                    {"rules": [{"test": "above", "value": "5", "text": "x"}]},
+                    {"rules": [{"test": "equals", "value": "on", "text": "x"}]},
+                    {"rules": [{"test": "is", "value": "on", "color": "red"}]},
+                    {"rules": [{"test": "is", "value": "on", "text": "x" * 41}]},
+                    {"rules": [{"test": "is", "value": "on", "text": "x"}] * 13}):
+            with self.assertRaises(ValueError, msg=bad):
+                models.validate_markers({"_entities": {"e1": {**ok, **bad}}})
+
 
 if __name__ == "__main__":
     unittest.main()

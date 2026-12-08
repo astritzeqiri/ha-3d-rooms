@@ -3228,11 +3228,11 @@ body[data-room-tab="views"] .saved-view-thumb {
   position: absolute;
   left: 0;
   top: 0;
-  width: var(--marker-ring, 92px);
+  width: var(--marker-ring-width, var(--marker-ring, 92px));
   height: var(--marker-ring, 92px);
   box-sizing: border-box;
   border: 2px dashed var(--accent);
-  border-radius: 50%;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   transform: translate(-50%, -50%);
   pointer-events: none;

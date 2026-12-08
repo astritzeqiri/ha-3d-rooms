@@ -131,6 +131,8 @@ test("an extra entity shows Home Assistant's state words", () => {
     unavailable: false,
     badge: "21.5 °C",
     description: "21.5 °C",
+    value: "21.5 °C",
+    color: null,
   });
   assert.equal(customEntityState(sensor, () => "21,5 °C").badge, "21,5 °C");
   assert.equal(
@@ -271,6 +273,8 @@ test("extra entities follow the view's device defaults unless set themselves", (
   const defaults = { size: 44, show_label: false, visible: true };
   assert.deepEqual(customEntitySettings({ entity: "sensor.a" }, defaults), {
     entity: "sensor.a",
+    display: "icon",
+    show_name: false,
     size: 44,
     show_state: false,
     visible: true,
@@ -280,13 +284,153 @@ test("extra entities follow the view's device defaults unless set themselves", (
       { entity: "sensor.a", show_state: true, size: 24 },
       defaults,
     ),
-    { entity: "sensor.a", size: 24, show_state: true, visible: true },
+    {
+      entity: "sensor.a",
+      display: "icon",
+      show_name: false,
+      size: 24,
+      show_state: true,
+      visible: true,
+    },
   );
   assert.deepEqual(customEntitySettings({ entity: "sensor.a" }), {
     entity: "sensor.a",
+    display: "icon",
+    show_name: false,
     size: 32,
     show_state: true,
     visible: true,
   });
   assert.equal(customEntitySettings({}, { visible: false }).visible, false);
+});
+
+test("extra entities keep their value display options", async () => {
+  const { customEntityValue, customEntityRule } =
+    await import("../shared/custom-entities.mjs");
+  const rules = [
+    { test: "above", value: 50, text: " High {value} ", color: "#FF9800" },
+    { test: "is", value: "cleaning", text: "Busy" },
+  ];
+  assert.deepEqual(
+    validateCustomEntities({
+      e1: {
+        entity: "sensor.cost",
+        position: [0, 0, 0],
+        display: "chip",
+        show_name: false,
+        attribute: "last_month",
+        precision: 2,
+        unit: " € ",
+        rules,
+      },
+      e2: {
+        entity: "sensor.b",
+        position: [0, 0, 0],
+        display: "icon",
+        unit: "",
+      },
+    }),
+    {
+      e1: {
+        entity: "sensor.cost",
+        position: [0, 0, 0],
+        display: "chip",
+        show_name: false,
+        attribute: "last_month",
+        precision: 2,
+        unit: "€",
+        rules: [
+          { test: "above", value: 50, text: "High {value}", color: "#ff9800" },
+          { test: "is", value: "cleaning", text: "Busy" },
+        ],
+      },
+      e2: { entity: "sensor.b", position: [0, 0, 0], unit: "" },
+    },
+  );
+  const ok = { entity: "sensor.a", position: [0, 0, 0] };
+  for (const bad of [
+    { display: "big" },
+    { show_name: "yes" },
+    { attribute: "bad attr" },
+    { precision: 5 },
+    { unit: "x".repeat(17) },
+    { rules: {} },
+    { rules: [{ test: "is", value: "on" }] },
+    { rules: [{ test: "above", value: "5", text: "x" }] },
+    { rules: [{ test: "is", value: "on", color: "red" }] },
+    { rules: Array(13).fill({ test: "is", value: "on", text: "x" }) },
+  ])
+    assert.throws(() => validateCustomEntities({ e1: { ...ok, ...bad } }));
+
+  // Settings: a chip shows its name unless told not to.
+  assert.equal(customEntitySettings({ display: "chip" }).show_name, true);
+  assert.equal(customEntitySettings({}).show_name, false);
+  assert.equal(customEntitySettings({}).display, "icon");
+
+  // Rules: the first match wins; numbers compare as numbers, words ignore case.
+  assert.equal(customEntityRule(rules, "52.4").color, "#FF9800");
+  assert.equal(customEntityRule(rules, "Cleaning").text, "Busy");
+  assert.equal(customEntityRule(rules, "10"), null);
+  assert.equal(customEntityRule(rules, "unknown"), null);
+
+  const cost = {
+    entity_id: "sensor.cost",
+    state: "52.4213",
+    attributes: { unit_of_measurement: "EUR", device_class: "monetary" },
+  };
+  const euros = (n) =>
+    new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: "EUR",
+      minimumFractionDigits: n,
+      maximumFractionDigits: n,
+    }).format(52.4213);
+  assert.equal(customEntityValue(cost, null, { precision: 2 }).text, euros(2));
+  assert.equal(
+    customEntityValue(cost, null, { precision: 0, unit: "" }).text,
+    new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(52),
+  );
+  // Home Assistant's own formatter is kept, with only the unit swapped.
+  assert.equal(
+    customEntityValue(cost, () => "52.42 EUR", { unit: "€" }).text,
+    "52.42 €",
+  );
+  assert.deepEqual(
+    customEntityValue(cost, () => "€52.42", {
+      rules: [{ test: "above", value: 50, text: "{value}!", color: "#f44336" }],
+    }),
+    { text: "€52.42!", color: "#f44336" },
+  );
+  const vacuum = {
+    entity_id: "vacuum.robot",
+    state: "cleaning",
+    attributes: { battery_level: 80, fan_speed: "max_plus" },
+  };
+  assert.equal(
+    customEntityValue(vacuum, null, { attribute: "battery_level", unit: "%" })
+      .text,
+    "80 %",
+  );
+  assert.equal(
+    customEntityValue(vacuum, null, { attribute: "fan_speed" }).text,
+    "max plus",
+  );
+  assert.equal(
+    customEntityValue(vacuum, null, { attribute: "missing" }).text,
+    "—",
+  );
+  assert.equal(
+    customEntityState(vacuum, null, {
+      rules: [{ test: "is", value: "cleaning", text: "Busy" }],
+    }).value,
+    "Busy",
+  );
+  // A long value keeps more on a chip than under an icon.
+  const long = customEntityState({
+    entity_id: "sensor.t",
+    state: "A rather long text value here",
+    attributes: {},
+  });
+  assert.equal(long.badge.length, 14);
+  assert.equal(long.value, "A rather long text value here");
 });

@@ -8,6 +8,69 @@ export const CUSTOM_ENTITY_LIMIT = 48;
 export const CUSTOM_ENTITY_SIZES = { min: 24, max: 64, standard: 32 };
 export const ENTITY_ID_PATTERN = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/;
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,79}$/;
+/** How an extra entity is drawn: its icon (state under it), a chip, or text. */
+export const CUSTOM_ENTITY_DISPLAYS = ["icon", "chip", "value"];
+export const CUSTOM_ENTITY_RULE_LIMIT = 12;
+export const CUSTOM_ENTITY_RULE_TESTS = ["is", "above", "below"];
+const ATTRIBUTE_PATTERN = /^[a-zA-Z0-9_]{1,64}$/;
+const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+const VALUE_KEYS = [
+  "display",
+  "show_name",
+  "attribute",
+  "precision",
+  "unit",
+  "rules",
+];
+
+/**
+ * Value rules: `[{ test: "is"|"above"|"below", value, text?, color? }]`,
+ * checked in order; the first that matches gives its text (`{value}` is the
+ * formatted value) and colour.
+ */
+function validateRules(rules) {
+  if (!Array.isArray(rules) || rules.length > CUSTOM_ENTITY_RULE_LIMIT)
+    throw new Error(
+      `Use at most ${CUSTOM_ENTITY_RULE_LIMIT} value rules for one entity.`,
+    );
+  return rules.map((rule) => {
+    if (
+      !rule ||
+      typeof rule !== "object" ||
+      Array.isArray(rule) ||
+      Object.keys(rule).some(
+        (key) => !["test", "value", "text", "color"].includes(key),
+      ) ||
+      !CUSTOM_ENTITY_RULE_TESTS.includes(rule.test)
+    )
+      throw new Error("Invalid value rule.");
+    if (rule.test === "is") {
+      if (
+        typeof rule.value !== "string" ||
+        !rule.value.length ||
+        rule.value.length > 64
+      )
+        throw new Error("A value rule needs a state of at most 64 characters.");
+    } else if (typeof rule.value !== "number" || !Number.isFinite(rule.value))
+      throw new Error("Above and below rules need a number.");
+    if (
+      rule.text !== undefined &&
+      (typeof rule.text !== "string" || rule.text.length > 40)
+    )
+      throw new Error("A value rule's text must be at most 40 characters.");
+    if (rule.color !== undefined && !COLOR_PATTERN.test(rule.color))
+      throw new Error("A value rule's colour must look like #ff9800.");
+    const text = rule.text?.trim();
+    if (!text && !rule.color)
+      throw new Error("A value rule needs a text, a colour or both.");
+    return {
+      test: rule.test,
+      value: rule.value,
+      ...(text ? { text } : {}),
+      ...(rule.color ? { color: rule.color.toLowerCase() } : {}),
+    };
+  });
+}
 
 /**
  * `{ [id]: { entity, position, room?, name?, icon?, size?, show_state? } }`.
@@ -46,6 +109,7 @@ export function validateCustomEntities(value) {
             "size",
             "show_state",
             "visible",
+            ...VALUE_KEYS,
           ].includes(key),
       )
     )
@@ -93,6 +157,36 @@ export function validateCustomEntities(value) {
       throw new Error("Showing the state must be true or false.");
     if (options.visible !== undefined && typeof options.visible !== "boolean")
       throw new Error("Visibility must be true or false.");
+    if (
+      options.display !== undefined &&
+      !CUSTOM_ENTITY_DISPLAYS.includes(options.display)
+    )
+      throw new Error("Show an extra entity as an icon, a chip or a value.");
+    if (
+      options.show_name !== undefined &&
+      typeof options.show_name !== "boolean"
+    )
+      throw new Error("Showing the name must be true or false.");
+    if (
+      options.attribute !== undefined &&
+      (typeof options.attribute !== "string" ||
+        !ATTRIBUTE_PATTERN.test(options.attribute))
+    )
+      throw new Error("Choose an attribute such as current_temperature.");
+    if (
+      options.precision !== undefined &&
+      (!Number.isInteger(options.precision) ||
+        options.precision < 0 ||
+        options.precision > 4)
+    )
+      throw new Error("Decimals must be 0–4.");
+    if (
+      options.unit !== undefined &&
+      (typeof options.unit !== "string" || options.unit.length > 16)
+    )
+      throw new Error("A unit must be at most 16 characters.");
+    const rules =
+      options.rules === undefined ? undefined : validateRules(options.rules);
     const name = options.name?.trim();
     clean[id] = {
       entity: options.entity,
@@ -106,6 +200,19 @@ export function validateCustomEntities(value) {
         ? { show_state: options.show_state }
         : {}),
       ...(options.visible !== undefined ? { visible: options.visible } : {}),
+      ...(options.display && options.display !== "icon"
+        ? { display: options.display }
+        : {}),
+      ...(options.show_name !== undefined
+        ? { show_name: options.show_name }
+        : {}),
+      ...(options.attribute ? { attribute: options.attribute } : {}),
+      ...(options.precision !== undefined
+        ? { precision: options.precision }
+        : {}),
+      // An empty unit is kept: it hides Home Assistant's unit.
+      ...(options.unit !== undefined ? { unit: options.unit.trim() } : {}),
+      ...(rules?.length ? { rules } : {}),
     };
   }
   return clean;
@@ -116,8 +223,12 @@ export function validateCustomEntities(value) {
  * defaults (`markers._defaults`), else the standard look.
  */
 export function customEntitySettings(options = {}, defaults = {}) {
+  const display = options.display || "icon";
   return {
     ...options,
+    display,
+    // A chip shows the name unless told not to; the others only when asked.
+    show_name: options.show_name ?? display === "chip",
     size: options.size ?? defaults?.size ?? CUSTOM_ENTITY_SIZES.standard,
     show_state: options.show_state ?? defaults?.show_label ?? true,
     visible: options.visible ?? defaults?.visible ?? true,
@@ -192,26 +303,114 @@ function plainState(stateObj) {
   return unit ? `${state} ${unit}` : String(state).replace(/_/g, " ");
 }
 
+const CURRENCY = /^[A-Z]{3}$/;
+
+/** A number with fixed decimals in the browser's locale, plus its unit. */
+function formatNumber(number, precision, unit, currency) {
+  const digits =
+    precision === undefined
+      ? {}
+      : { minimumFractionDigits: precision, maximumFractionDigits: precision };
+  if (currency)
+    try {
+      return new Intl.NumberFormat(undefined, {
+        style: "currency",
+        currency,
+        ...digits,
+      }).format(number);
+    } catch {
+      // Not a currency the browser knows: a plain number and its code.
+    }
+  const text = new Intl.NumberFormat(undefined, digits).format(number);
+  return unit ? `${text} ${unit}` : text;
+}
+
+/** The first of an entity's value rules that matches its raw value. */
+export function customEntityRule(rules, raw) {
+  const number = typeof raw === "number" ? raw : Number(raw);
+  const numeric = raw !== "" && raw !== null && Number.isFinite(number);
+  return (
+    (rules || []).find((rule) =>
+      rule.test === "is"
+        ? String(raw ?? "").toLowerCase() === rule.value.toLowerCase()
+        : numeric &&
+          (rule.test === "above" ? number > rule.value : number < rule.value),
+    ) || null
+  );
+}
+
 /**
- * How an extra entity looks: `{ active, unavailable, badge, description }`.
- * `format(stateObj)` is Home Assistant's own state formatter when available.
+ * The value text of an extra entity, from its own value settings
+ * (`attribute`, `precision`, `unit`, `rules`), else Home Assistant's
+ * formatter, else plain words. Returns `{ text, color }`.
  */
-export function customEntityState(stateObj, format) {
+export function customEntityValue(stateObj, format, options = {}) {
+  const attributes = stateObj.attributes || {},
+    attribute = options.attribute,
+    raw = attribute ? attributes[attribute] : stateObj.state,
+    number = typeof raw === "number" ? raw : Number(raw),
+    numeric =
+      raw !== "" &&
+      raw !== null &&
+      raw !== undefined &&
+      Number.isFinite(number),
+    haUnit = attribute ? undefined : attributes.unit_of_measurement,
+    unit = options.unit ?? haUnit;
+  let text;
+  if (numeric && options.precision !== undefined)
+    text = formatNumber(
+      number,
+      options.precision,
+      unit,
+      options.unit === undefined &&
+        attributes.device_class === "monetary" &&
+        CURRENCY.test(haUnit || "")
+        ? haUnit
+        : undefined,
+    );
+  else if (attribute) {
+    if (raw === undefined || raw === null) text = "—";
+    else if (numeric) text = formatNumber(number, undefined, unit);
+    else if (typeof raw === "object") text = JSON.stringify(raw);
+    else text = String(raw).replace(/_/g, " ");
+  } else {
+    try {
+      text = format?.(stateObj);
+    } catch {
+      text = undefined;
+    }
+    if (!text) text = plainState(stateObj);
+    // Another unit: swap it in Home Assistant's text, or, where its text
+    // puts the unit elsewhere (currencies), write the number again.
+    if (options.unit !== undefined && haUnit)
+      text = text.endsWith(haUnit)
+        ? (text.slice(0, -haUnit.length).trim() + " " + unit).trim()
+        : numeric
+          ? formatNumber(number, undefined, unit)
+          : text;
+  }
+  const rule = customEntityRule(options.rules, raw);
+  if (rule?.text) text = rule.text.replace(/\{value\}/g, text);
+  return { text, color: rule?.color || null };
+}
+
+/**
+ * How an extra entity looks: `{ active, unavailable, badge, description,
+ * value, color }`. `format(stateObj)` is Home Assistant's own state formatter
+ * when available; `options` are the entity's value settings.
+ */
+export function customEntityState(stateObj, format, options = {}) {
   if (!stateObj)
     return {
       active: false,
       unavailable: true,
       badge: "?",
       description: "not found",
+      value: "?",
+      color: null,
     };
   const unavailable = ["unavailable", "unknown"].includes(stateObj.state);
-  let text;
-  try {
-    text = format?.(stateObj);
-  } catch {
-    text = undefined;
-  }
-  if (!text) text = plainState(stateObj);
+  const { text, color } = customEntityValue(stateObj, format, options);
   const domain = stateObj.entity_id.split(".")[0];
   return {
     active:
@@ -222,6 +421,9 @@ export function customEntityState(stateObj, format) {
     unavailable,
     badge: text.length > 14 ? text.slice(0, 13) + "…" : text,
     description: text,
+    // Chips and value labels have room for more, and ellipsis in CSS.
+    value: text.length > 40 ? text.slice(0, 39) + "…" : text,
+    color,
   };
 }
 

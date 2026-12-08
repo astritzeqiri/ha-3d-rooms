@@ -1,3 +1,8 @@
+## 0.60.0
+
+- **Nicer values for sensors.** An extra entity can now show its value on the model, not just an icon: as a chip (icon and value) or the value on its own, with or without its name. Choose which attribute to read, the number of decimals and the unit (or hide it), and add rules that colour a value or replace its text, for example a cost above 50 € in red, or "on" reading "Open". Text sensors work too. The settings are in the icon's new Value panel, with a live preview.
+- **Tidier icon tools.** The edit ring around an icon no longer covers a chip's label, and the panels stay clear of the icon. The icon and value panels are reorganised into sections with switches, segmented choices and colour swatches instead of plain dropdowns and checkboxes; smaller icon pickers; and "Use view defaults" sits in its own row. Only one icon's tools are open at a time.
+
 ## 0.59.0
 
 - **The robot follows its current room.** Connect the vacuum's "Current room" sensor in its device settings (Add all from this vacuum and its dock does it for you). While it cleans, the robot on cards drives to the 3D room of the area that room is mapped to in Home Assistant, along a route through the house, and moves on when the robot does. Cleaning a room the card does not show, it steps out of view until it is back or heads home.

@@ -7,6 +7,7 @@ import {
   CUSTOM_ENTITY_LOOK_KEYS,
   customEntityStateWords,
   CUSTOM_ENTITY_LIMIT,
+  CUSTOM_ENTITY_RULE_LIMIT,
   CUSTOM_ENTITY_SIZES,
   customEntityDefaultIcon,
   customEntitySettings,
@@ -22,6 +23,7 @@ import {
 import { entityIconArt, entityInState } from "../shared/entity-icon.mjs";
 import { loadIconCatalog } from "./icon-catalog.js";
 import { ICON_PICKER_HTML, wireIconPicker } from "./icon-picker.js";
+import { enhanceControls } from "./form-controls.js";
 
 const STROKE = (body) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -30,6 +32,8 @@ const ACTIONS = {
   style: '<path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z"/>',
   position:
     '<circle cx="12" cy="12" r="5"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>',
+  value:
+    '<rect x="3" y="6" width="18" height="12" rx="6"/><path d="M8 10v4m3-4h2v2h-2v2h2m3-4h2v4h-2"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path data-eye-slash d="m3 3 18 18"/>',
   remove: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
 };
@@ -43,6 +47,44 @@ const SIZE_OPTIONS = [
   [44, "Large"],
   [56, "Extra large"],
 ];
+const DISPLAY_OPTIONS = [
+  ["icon", "Icon", "Icon"],
+  ["chip", "Chip · icon and value", "Chip"],
+  ["value", "Value only", "Value"],
+];
+const SIZE_SHORT = { 24: "S", 44: "L", 56: "XL" };
+const RULE_COLORS = [
+  ["", "No colour"],
+  ["#f44336", "Red"],
+  ["#ff9800", "Orange"],
+  ["#ffc107", "Amber"],
+  ["#4caf50", "Green"],
+  ["#009688", "Teal"],
+  ["#2196f3", "Blue"],
+  ["#9c27b0", "Purple"],
+  ["#9e9e9e", "Grey"],
+];
+/** Attributes worth showing as a value: plain numbers and short words. */
+function valueAttributes(stateObj) {
+  return Object.entries(stateObj?.attributes || {})
+    .filter(
+      ([key, value]) =>
+        /^[a-zA-Z0-9_]{1,64}$/.test(key) &&
+        ![
+          "friendly_name",
+          "icon",
+          "entity_picture",
+          "supported_features",
+          "unit_of_measurement",
+          "device_class",
+          "state_class",
+          "attribution",
+        ].includes(key) &&
+        (typeof value === "number" ||
+          (typeof value === "string" && value.length <= 40)),
+    )
+    .map(([key]) => key);
+}
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -92,6 +134,52 @@ export function ringAngles(x, y, width, height, count) {
   );
 }
 
+/**
+ * Points (relative to the marker's centre) for `count` actions spread evenly
+ * along a capsule around the marker, from angle `from` to `to` (degrees). The
+ * capsule has a straight middle of half-length `straight` and end radius
+ * `radius`; a round icon has no straight part, so this is then a circle arc.
+ * Wide value pills get a long straight part, so no action covers their text.
+ */
+export function ringPoints(from, to, count, straight, radius) {
+  const along = (deg) => {
+    const r = (deg * Math.PI) / 180,
+      c = Math.cos(r),
+      s = Math.sin(r);
+    if (Math.abs(s) > 1e-6) {
+      const x = (radius * c) / Math.abs(s);
+      if (Math.abs(x) <= straight) return [x, radius * Math.sign(s)];
+    }
+    const cx = straight * Math.sign(c),
+      dot = c * cx,
+      t = dot + Math.sqrt(Math.max(0, dot * dot - cx * cx + radius * radius));
+    return [c * t, s * t];
+  };
+  if (count < 2) return [along(from)];
+  const steps = 240,
+    samples = [along(from)],
+    lengths = [0];
+  for (let i = 1; i <= steps; i++) {
+    const point = along(from + ((to - from) * i) / steps),
+      last = samples[i - 1];
+    samples.push(point);
+    lengths.push(
+      lengths[i - 1] + Math.hypot(point[0] - last[0], point[1] - last[1]),
+    );
+  }
+  const total = lengths[steps];
+  return Array.from({ length: count }, (_, k) => {
+    const want = (total * k) / (count - 1);
+    let i = 1;
+    while (i < steps && lengths[i] < want) i++;
+    const span = lengths[i] - lengths[i - 1] || 1,
+      f = Math.min(1, Math.max(0, (want - lengths[i - 1]) / span)),
+      [ax, ay] = samples[i - 1],
+      [bx, by] = samples[i];
+    return [ax + (bx - ax) * f, ay + (by - ay) * f];
+  });
+}
+
 export function initEntityMarkersEditor({
   viewport,
   host,
@@ -103,6 +191,8 @@ export function initEntityMarkersEditor({
   // The view's device defaults (`markers._defaults`), which extra entities
   // follow unless they set their own size, visibility or state label.
   defaults = () => ({}),
+  // Called when an extra entity is selected, so other icon tools can close.
+  onSelect = () => {},
 }) {
   let items = {},
     owner,
@@ -254,7 +344,7 @@ export function initEntityMarkersEditor({
     button.dataset.movable = "true";
     button.setAttribute("aria-pressed", "false");
     button.innerHTML =
-      '<span class="marker-editor-icon" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="marker-editor-badge" aria-hidden="true"></span>';
+      '<span class="marker-editor-icon" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="entity-marker-text"><span class="marker-editor-label" aria-hidden="true" hidden></span><span class="marker-editor-badge" aria-hidden="true"></span></span>';
     button.addEventListener("pointerdown", (event) => startDrag(event, id));
     button.addEventListener("pointermove", moveDrag);
     button.addEventListener("pointerup", endDrag);
@@ -285,21 +375,43 @@ export function initEntityMarkersEditor({
       const button = buttonFor(id),
         settings = customEntitySettings(item, defaults()),
         point = owner.screenPoint(item.position),
-        look = customEntityState(stateOf(item.entity));
+        look = customEntityState(stateOf(item.entity), undefined, settings);
       button.hidden =
         hide ||
         !point.visible ||
         (!!item.room && !!rooms && !rooms.has(item.room));
       button.style.setProperty("--marker-size", settings.size + "px");
-      button.style.left = point.x - settings.size / 2 + "px";
-      button.style.top = point.y - settings.size / 2 + "px";
+      button.dataset.display = settings.visible ? settings.display : "icon";
+      const label = button.querySelector(".marker-editor-label");
+      label.hidden = !settings.show_name || button.dataset.display === "icon";
+      label.textContent = nameOf(id);
+      if (look.color) button.style.setProperty("--custom-color", look.color);
+      else button.style.removeProperty("--custom-color");
+      button.dataset.colored = String(!!look.color && settings.visible);
+      const w =
+          button.dataset.display === "icon"
+            ? settings.size
+            : button.offsetWidth || settings.size,
+        h =
+          button.dataset.display === "icon"
+            ? settings.size
+            : button.offsetHeight || settings.size;
+      button.style.left = point.x - w / 2 + "px";
+      button.style.top = point.y - h / 2 + "px";
       button.dataset.hidden = String(!settings.visible);
       button.dataset.active = String(look.active && settings.visible);
       button.dataset.lift = String(selected === id && lifting());
       paint(button.querySelector("svg"), artFor(item));
       const badge = button.querySelector(".marker-editor-badge");
-      badge.textContent = settings.visible ? look.badge : "Hidden";
-      badge.hidden = settings.visible && !settings.show_state;
+      badge.textContent = settings.visible
+        ? button.dataset.display === "icon"
+          ? look.badge
+          : look.value
+        : "Hidden";
+      badge.hidden =
+        settings.visible &&
+        button.dataset.display === "icon" &&
+        !settings.show_state;
       button.setAttribute(
         "aria-label",
         `Edit ${nameOf(id)} icon, ${badge.textContent}`,
@@ -315,34 +427,83 @@ export function initEntityMarkersEditor({
     const width = viewport.clientWidth,
       height = viewport.clientHeight,
       size = customEntitySettings(items[selected], defaults()).size,
-      x = parseFloat(button.style.left) + size / 2,
-      y = parseFloat(button.style.top) + size / 2;
+      x = parseFloat(button.style.left) + (button.offsetWidth || size) / 2,
+      y = parseFloat(button.style.top) + (button.offsetHeight || size) / 2;
     inspector.style.left = x + "px";
     inspector.style.top = y + "px";
     const actions = [...tools.querySelectorAll(".marker-tool-actions button")],
       angles = ringAngles(x, y, width, height, actions.length),
       corner = (x < 90 || x > width - 90) && (y < 100 || y > height - 100),
-      radius = Math.max(corner ? 88 : 54, size / 2 + 28);
+      // A value pill is wider than tall: run the ring around its outline.
+      halfW = (button.offsetWidth || size) / 2,
+      halfH = (button.offsetHeight || size) / 2,
+      straight = Math.max(0, halfW - halfH),
+      radius = straight
+        ? Math.max(corner ? 64 : 0, halfH + 30)
+        : Math.max(corner ? 88 : 54, size / 2 + 28),
+      points = ringPoints(
+        angles[0],
+        angles[angles.length - 1],
+        actions.length,
+        straight,
+        radius,
+      );
     inspector.style.setProperty("--marker-ring", radius * 2 + "px");
+    inspector.style.setProperty(
+      "--marker-ring-width",
+      (straight + radius) * 2 + "px",
+    );
     actions.forEach((action, i) => {
-      const r = (angles[i] * Math.PI) / 180;
-      action.style.left =
-        Math.max(24, Math.min(width - 24, x + Math.cos(r) * radius)) - x + "px";
-      action.style.top =
-        Math.max(24, Math.min(height - 24, y + Math.sin(r) * radius)) -
-        y +
-        "px";
+      const [dx, dy] = points[i];
+      action.style.left = Math.max(24, Math.min(width - 24, x + dx)) - x + "px";
+      action.style.top = Math.max(24, Math.min(height - 24, y + dy)) - y + "px";
     });
     for (const panel of tools.querySelectorAll(
-      ".marker-appearance, .marker-position",
+      ".marker-appearance, .marker-position, .marker-value",
     )) {
       if (panel.hidden) continue;
-      const w = Math.min(272, width - 24),
-        h = panel.offsetHeight || 140;
-      panel.style.left =
-        Math.max(12, Math.min(width - w - 12, x - w / 2)) - x + "px";
-      panel.style.top =
-        Math.max(12, Math.min(height - h - 12, y + size / 2 + 20)) - y + "px";
+      // The value panel is wider, so each rule fits on one line.
+      const w = Math.min(
+          panel.classList.contains("marker-value")
+            ? 400
+            : panel.classList.contains("marker-appearance")
+              ? 320
+              : 272,
+          width - 24,
+        ),
+        full = Math.min(
+          panel.scrollHeight || panel.offsetHeight || 140,
+          height - 24,
+        ),
+        reach = straight + radius + 22,
+        // The marker and its ring of tools, which the panel should not cover.
+        keep = [x - reach, y - radius - 22, x + reach, y + halfH + 8],
+        roomBelow = height - 12 - (y + halfH + 20),
+        roomAbove = keep[1] - 8 - 12,
+        // Too tall for either side: shrink into the bigger gap and scroll.
+        squeeze =
+          full > Math.max(roomBelow, roomAbove) &&
+          Math.max(roomBelow, roomAbove) >= 200,
+        h = squeeze ? Math.max(roomBelow, roomAbove) : full,
+        clampX = (v) => Math.max(12, Math.min(width - w - 12, v)),
+        clampY = (v) => Math.max(12, Math.min(height - h - 12, v)),
+        covered = ([l, t]) =>
+          Math.max(0, Math.min(l + w, keep[2]) - Math.max(l, keep[0])) *
+          Math.max(0, Math.min(t + h, keep[3]) - Math.max(t, keep[1]));
+      // Below the marker if it fits, else above or beside it: whichever
+      // covers the least of the marker and its tools.
+      const [left, top] = [
+        [x - w / 2, y + halfH + 20],
+        [x - w / 2, keep[1] - h - 8],
+        [keep[2] + 8, y - h / 2],
+        [keep[0] - w - 8, y - h / 2],
+      ]
+        .map(([l, t]) => [clampX(l), clampY(t)])
+        .reduce((best, next) => (covered(next) < covered(best) ? next : best));
+      panel.style.width = w + "px";
+      panel.style.maxHeight = h + "px";
+      panel.style.left = left - x + "px";
+      panel.style.top = top - y + "px";
     }
   }
 
@@ -363,6 +524,7 @@ export function initEntityMarkersEditor({
         <button type="button" data-action="undo" title="Undo last icon edit">${STROKE(ACTIONS.undo)}</button>
         <button type="button" data-action="style" title="Edit icon" aria-expanded="false">${STROKE(ACTIONS.style)}</button>
         <button type="button" data-action="position" title="Position" aria-expanded="false">${STROKE(ACTIONS.position)}</button>
+        <button type="button" data-action="value" title="Value display" aria-expanded="false">${STROKE(ACTIONS.value)}</button>
         <button type="button" data-action="eye">${STROKE(ACTIONS.eye)}</button>
         <button type="button" data-action="remove" title="Remove from this view">${STROKE(ACTIONS.remove)}</button>
       </div>
@@ -370,9 +532,29 @@ export function initEntityMarkersEditor({
         <label class="entity-marker-name-field">Name<input type="text" maxlength="80" data-field="name" autocomplete="off"></label>
         <div class="marker-icon-field" data-icon-slot="icon"><span class="marker-field-label" data-slot-label></span><button type="button" class="marker-icon-current" data-icon-open="icon" aria-expanded="false"><span class="marker-icon-swatch" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="marker-icon-name"></span><span class="marker-icon-change">Change</span></button></div>
         <div class="marker-icon-field" data-icon-slot="icon_off"><span class="marker-field-label" data-slot-label></span><button type="button" class="marker-icon-current" data-icon-open="icon_off" aria-expanded="false"><span class="marker-icon-swatch" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="marker-icon-name"></span><span class="marker-icon-change">Change</span></button></div>
-        <p class="muted small" data-inheritance></p><button type="button" data-inherit>Use view defaults</button><div class="marker-tool-checks"><label class="marker-check"><input type="checkbox" data-field="visible">Visible</label><label class="marker-check"><input type="checkbox" data-field="show_state">State label</label></div>
-        <label>Size<select data-field="size">${SIZE_OPTIONS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
+        <div class="marker-inherit-row"><p class="muted small" data-inheritance></p><button type="button" data-inherit>Use view defaults</button></div><div class="marker-tool-checks"><label class="panel-row">Visible<input type="checkbox" role="switch" data-field="visible"></label><label class="panel-row">State label<input type="checkbox" role="switch" data-field="show_state"></label></div>
+        <label class="panel-row">Size<select data-field="size" data-seg>${SIZE_OPTIONS.map(([v, t]) => `<option value="${v}" data-short="${SIZE_SHORT[v] || "M"}">${t}</option>`).join("")}</select></label>
         ${ICON_PICKER_HTML}
+      </div>
+      <div class="marker-value" hidden>
+        <div class="value-preview"><span class="panel-section-title">Preview</span><div class="value-preview-stage marker-editor-overlay" data-value-now></div></div>
+        <section class="panel-section" aria-label="Look">
+          <h4 class="panel-section-title">Look</h4>
+          <label class="panel-row">Show as<select data-field="display" data-seg>${DISPLAY_OPTIONS.map(([v, t, short]) => `<option value="${v}" data-short="${short}">${t}</option>`).join("")}</select></label>
+          <label class="panel-row" data-name-check>Show name<input type="checkbox" role="switch" data-field="show_name"></label>
+        </section>
+        <section class="panel-section" aria-label="Value">
+          <h4 class="panel-section-title">Value</h4>
+          <label class="panel-row">Reads<select data-field="attribute"></select></label>
+          <label class="panel-row">Decimals<select data-field="precision" data-seg><option value="" data-short="Auto">As Home Assistant</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></label>
+          <label class="panel-row">Unit<input type="text" maxlength="16" data-field="unit" autocomplete="off"></label>
+          <label class="panel-row">Hide unit<input type="checkbox" role="switch" data-field="hide_unit"></label>
+        </section>
+        <section class="panel-section entity-value-rules" aria-label="Rules">
+          <div class="value-rules-head"><h4 class="panel-section-title">Rules</h4><button type="button" class="value-add-rule" data-add-rule><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add rule</button></div>
+          <p class="muted small" data-rules-hint>Change the text or colour when the value matches. The first match wins; write {value} to include the value.</p>
+          <ol data-rules></ol>
+        </section>
       </div>
       <div class="marker-position" hidden>
         <button type="button" data-move aria-pressed="false">Move up and down</button>
@@ -384,8 +566,10 @@ export function initEntityMarkersEditor({
     const $ = (sel) => tools.querySelector(sel);
     const appearance = $(".marker-appearance"),
       position = $(".marker-position"),
+      valuePanel = $(".marker-value"),
       style = $('[data-action="style"]'),
-      place = $('[data-action="position"]');
+      place = $('[data-action="position"]'),
+      valueAction = $('[data-action="value"]');
     const name = $('[data-field="name"]'),
       visible = $('[data-field="visible"]'),
       state = $('[data-field="show_state"]'),
@@ -410,7 +594,7 @@ export function initEntityMarkersEditor({
       const look = customEntitySettings(now, defaults());
       const own = CUSTOM_ENTITY_LOOK_KEYS.some((key) => now[key] !== undefined);
       $("[data-inheritance]").textContent = own
-        ? "Custom settings for this entity"
+        ? "Custom look"
         : "Using view defaults";
       $("[data-inherit]").disabled = !own;
       $('[data-action="undo"]').disabled = !history.get(id)?.length;
@@ -434,7 +618,10 @@ export function initEntityMarkersEditor({
           : slot === "icon_off" && now.icon
             ? `Same as ${words[0].toLowerCase()}`
             : "Default";
+        field.querySelector(".marker-icon-current").title =
+          `${field.querySelector(".marker-icon-name").textContent} · Change`;
       }
+      valuePanel.sync?.();
       $("[data-move]").setAttribute("aria-pressed", String(vertical));
       for (const input of tools.querySelectorAll("[data-axis]"))
         if (document.activeElement !== input)
@@ -443,15 +630,19 @@ export function initEntityMarkersEditor({
     const toggle = (panel, button) => {
       picker?.close();
       const open = panel.hidden;
-      appearance.hidden = position.hidden = true;
+      appearance.hidden = position.hidden = valuePanel.hidden = true;
       style.setAttribute("aria-expanded", "false");
       place.setAttribute("aria-expanded", "false");
+      valueAction.setAttribute("aria-expanded", "false");
       panel.hidden = !open;
       button.setAttribute("aria-expanded", String(open));
       placeTools();
     };
     style.onclick = () => toggle(appearance, style);
     place.onclick = () => toggle(position, place);
+    valueAction.onclick = () => toggle(valuePanel, valueAction);
+    wireValuePanel(id, valuePanel);
+    enhanceControls(tools);
     $('[data-action="undo"]').onclick = () => undo(id);
     $('[data-action="eye"]').onclick = () =>
       setLook(
@@ -543,12 +734,180 @@ export function initEntityMarkersEditor({
     sync();
   }
 
+  // Value display: how the entity's value reads (chip or text, attribute,
+  // decimals, unit) and rules that rename values or colour them.
+  function wireValuePanel(id, panel) {
+    const $ = (sel) => panel.querySelector(sel);
+    const display = $('[data-field="display"]'),
+      showName = $('[data-field="show_name"]'),
+      attribute = $('[data-field="attribute"]'),
+      precision = $('[data-field="precision"]'),
+      unit = $('[data-field="unit"]'),
+      hideUnit = $('[data-field="hide_unit"]'),
+      list = $("[data-rules]"),
+      add = $("[data-add-rule]");
+    const entity = () => stateOf(items[id]?.entity);
+    const attributes = valueAttributes(entity());
+    if (items[id].attribute && !attributes.includes(items[id].attribute))
+      attributes.unshift(items[id].attribute);
+    attribute.innerHTML =
+      '<option value="">State</option>' +
+      attributes
+        .map(
+          (key) =>
+            `<option value="${esc(key)}">${esc(key.replace(/_/g, " "))}</option>`,
+        )
+        .join("");
+    display.onchange = () =>
+      setOption(
+        id,
+        "display",
+        display.value === "icon" ? undefined : display.value,
+      );
+    showName.onchange = () => {
+      const chip = customEntitySettings(
+        { display: items[id].display },
+        {},
+      ).show_name;
+      setOption(
+        id,
+        "show_name",
+        showName.checked === chip ? undefined : showName.checked,
+      );
+    };
+    attribute.onchange = () =>
+      setOption(id, "attribute", attribute.value || undefined);
+    precision.onchange = () =>
+      setOption(
+        id,
+        "precision",
+        precision.value === "" ? undefined : Number(precision.value),
+      );
+    unit.onchange = () => setOption(id, "unit", unit.value.trim() || undefined);
+    hideUnit.onchange = () =>
+      change(id, (it) => {
+        if (hideUnit.checked) it.unit = "";
+        else delete it.unit;
+      });
+    // Rule rows are drafts: half-filled rows stay on screen and are saved
+    // once they are complete.
+    const readRules = () =>
+      [...list.children]
+        .map((row) => {
+          const test = row.querySelector("[data-rule-test]").value,
+            raw = row.querySelector("[data-rule-value]").value.trim(),
+            text = row.querySelector("[data-rule-text]").value.trim(),
+            color = row.querySelector("[data-rule-color]").value;
+          if (!raw || (!text && !color)) return null;
+          const value = test === "is" ? raw : Number(raw);
+          if (test !== "is" && !Number.isFinite(value)) return null;
+          return {
+            test,
+            value,
+            ...(text ? { text } : {}),
+            ...(color ? { color } : {}),
+          };
+        })
+        .filter(Boolean);
+    const saveRules = () => {
+      const rules = readRules();
+      change(id, (it) => {
+        if (rules.length) it.rules = rules;
+        else delete it.rules;
+      });
+    };
+    const addRow = (rule = { test: "is", value: "" }) => {
+      const row = document.createElement("li");
+      row.className = "entity-value-rule";
+      const colors = [...RULE_COLORS];
+      if (rule.color && !colors.some(([v]) => v === rule.color))
+        colors.push([rule.color, rule.color]);
+      row.innerHTML = `<select data-rule-test data-seg aria-label="When the value"><option value="is" data-short="=">is</option><option value="above" data-short="&gt;">is above</option><option value="below" data-short="&lt;">is below</option></select><input data-rule-value aria-label="Value" autocomplete="off"><span class="value-rule-arrow" aria-hidden="true">→</span><input data-rule-text maxlength="40" placeholder="Same text" aria-label="Show this text" autocomplete="off"><select data-rule-color data-swatches aria-label="Colour">${colors.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select><button type="button" data-rule-remove title="Remove rule" aria-label="Remove rule"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+      row.querySelector("[data-rule-test]").value = rule.test;
+      row.querySelector("[data-rule-value]").value = rule.value ?? "";
+      row.querySelector("[data-rule-text]").value = rule.text || "";
+      row.querySelector("[data-rule-color]").value = rule.color || "";
+      const valueInput = row.querySelector("[data-rule-value]");
+      const kind = () => {
+        const numeric = row.querySelector("[data-rule-test]").value !== "is";
+        valueInput.inputMode = numeric ? "decimal" : "text";
+        valueInput.placeholder = numeric
+          ? "Number"
+          : String(entity()?.state || "State");
+      };
+      kind();
+      row.querySelector("[data-rule-test]").addEventListener("change", kind);
+      for (const field of row.querySelectorAll("select, input"))
+        field.addEventListener("change", saveRules);
+      row.querySelector("[data-rule-remove]").onclick = () => {
+        row.remove();
+        add.disabled = false;
+        panel.dataset.rules = String(list.children.length);
+        saveRules();
+        placeTools();
+      };
+      list.append(row);
+      enhanceControls(row);
+      add.disabled = list.children.length >= CUSTOM_ENTITY_RULE_LIMIT;
+      panel.dataset.rules = String(list.children.length);
+    };
+    panel.dataset.rules = "0";
+    for (const rule of items[id].rules || []) addRow(rule);
+    add.onclick = () => {
+      addRow();
+      list.lastElementChild?.querySelector("[data-rule-value]")?.focus();
+      placeTools();
+    };
+    panel.sync = () => {
+      const now = items[id];
+      if (!now) return;
+      const settings = customEntitySettings(now, defaults()),
+        stateObj = entity(),
+        haUnit = now.attribute
+          ? ""
+          : stateObj?.attributes?.unit_of_measurement || "";
+      display.value = settings.display;
+      showName.checked = settings.show_name;
+      $("[data-name-check]").hidden = settings.display === "icon";
+      attribute.value = now.attribute || "";
+      precision.value =
+        now.precision === undefined ? "" : String(now.precision);
+      if (document.activeElement !== unit) unit.value = now.unit || "";
+      unit.placeholder = haUnit || "None";
+      unit.disabled = hideUnit.checked = now.unit === "";
+      const look = customEntityState(stateObj, undefined, settings);
+      // The preview is a copy of the marker on the model, so it shows
+      // exactly what the card will: icon, name, value and rule colour.
+      const preview = $("[data-value-now]"),
+        marker = buttons.get(id);
+      if (!stateObj || !marker) {
+        preview.textContent = "Not found in Home Assistant";
+      } else {
+        const copy = marker.cloneNode(true);
+        copy.removeAttribute("style");
+        copy.style.setProperty(
+          "--marker-size",
+          marker.style.getPropertyValue("--marker-size"),
+        );
+        if (look.color) copy.style.setProperty("--custom-color", look.color);
+        copy.hidden = false;
+        copy.tabIndex = -1;
+        copy.setAttribute("aria-hidden", "true");
+        copy.setAttribute("aria-pressed", "false");
+        copy.dataset.lift = "false";
+        delete copy.dataset.highlight;
+        preview.replaceChildren(copy);
+      }
+    };
+  }
+
   function select(id) {
     const next = id && items[id] ? id : null;
     if (next === selected) return;
     selected = next;
     vertical = false;
     buildTools();
+    if (selected) onSelect(selected);
     for (const row of host?.querySelectorAll("[data-entity-row]") || []) {
       const on = row.dataset.entityRow === selected;
       row.dataset.selected = String(on);
@@ -677,7 +1036,7 @@ export function initEntityMarkersEditor({
     if (!list) return;
     const rows = Object.entries(items).map(([id, item]) => {
       const settings = customEntitySettings(item, defaults()),
-        look = customEntityState(stateOf(item.entity));
+        look = customEntityState(stateOf(item.entity), undefined, settings);
       const row = document.createElement("li");
       row.className = "entity-card";
       row.dataset.entityRow = id;
@@ -876,6 +1235,8 @@ export function initEntityMarkersEditor({
     active = false;
   }
   return {
+    /** Close the selected extra entity's tools. */
+    deselect: () => select(null),
     /** Start editing the view's extra entities (`markers._entities`). */
     open(markers) {
       close();

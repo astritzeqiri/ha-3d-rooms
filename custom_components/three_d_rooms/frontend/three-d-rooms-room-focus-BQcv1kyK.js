@@ -1,4 +1,4 @@
-import { m as e, p as t } from "./three-d-rooms-vacuum-DvAkyrf8.js";
+import { m as e, p as t } from "./three-d-rooms-vacuum-bVDTKDIf.js";
 // shared/scene-sessions.mjs
 var n = /* @__PURE__ */ new WeakMap();
 function r(e) {

@@ -1,4 +1,4 @@
-import { f as e, r as t } from "./three-d-rooms-vacuum-DvAkyrf8.js";
+import { f as e, r as t } from "./three-d-rooms-vacuum-bVDTKDIf.js";
 import { a as n, c as r, i, o as a, r as o } from "./three-d-rooms-light-BzGWBUDK.js";
 // dashboard/more-info-icons.mjs
 var s = {

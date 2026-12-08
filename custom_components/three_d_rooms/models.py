@@ -593,6 +593,46 @@ def validate_room_buttons(value):
 
 CUSTOM_ENTITY_LIMIT = 48
 ENTITY_ID = re.compile(r"^[a-z_][a-z0-9_]*\.[a-z0-9_]+$")
+CUSTOM_ENTITY_DISPLAYS = ("icon", "chip", "value")
+CUSTOM_ENTITY_RULE_LIMIT = 12
+ENTITY_ATTRIBUTE = re.compile(r"^[a-zA-Z0-9_]{1,64}$")
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+CUSTOM_ENTITY_KEYS = {
+    "entity", "position", "room", "name", "icon", "icon_off", "size", "show_state", "visible",
+    "display", "show_name", "attribute", "precision", "unit", "rules"}
+
+
+def validate_value_rules(rules):
+    """Value rules of an extra entity: first match gives its text and/or colour."""
+    if not isinstance(rules, list) or len(rules) > CUSTOM_ENTITY_RULE_LIMIT:
+        raise ValueError(f"Use at most {CUSTOM_ENTITY_RULE_LIMIT} value rules for one entity.")
+    clean = []
+    for rule in rules:
+        if (not isinstance(rule, dict) or set(rule) - {"test", "value", "text", "color"} or
+                rule.get("test") not in ("is", "above", "below")):
+            raise ValueError("Invalid value rule.")
+        value = rule.get("value")
+        if rule["test"] == "is":
+            if not isinstance(value, str) or not 0 < len(value) <= 64:
+                raise ValueError("A value rule needs a state of at most 64 characters.")
+        elif not number(value):
+            raise ValueError("Above and below rules need a number.")
+        text = rule.get("text")
+        if text is not None and (not isinstance(text, str) or len(text) > 40):
+            raise ValueError("A value rule's text must be at most 40 characters.")
+        color = rule.get("color")
+        if color is not None and (not isinstance(color, str) or not HEX_COLOR.match(color)):
+            raise ValueError("A value rule's colour must look like #ff9800.")
+        text = text.strip() if text else ""
+        if not text and not color:
+            raise ValueError("A value rule needs a text, a colour or both.")
+        entry = {"test": rule["test"], "value": value}
+        if text:
+            entry["text"] = text
+        if color:
+            entry["color"] = color.lower()
+        clean.append(entry)
+    return clean
 
 
 def validate_custom_entities(value):
@@ -601,8 +641,7 @@ def validate_custom_entities(value):
         raise ValueError(f"Use at most {CUSTOM_ENTITY_LIMIT} extra entities in one view.")
     clean = {}
     for key, options in value.items():
-        if not valid_id(key) or not isinstance(options, dict) or set(options) - {
-                "entity", "position", "room", "name", "icon", "icon_off", "size", "show_state", "visible"}:
+        if not valid_id(key) or not isinstance(options, dict) or set(options) - CUSTOM_ENTITY_KEYS:
             raise ValueError("Invalid extra entity settings.")
         entity = options.get("entity")
         if not isinstance(entity, str) or len(entity) > 255 or not ENTITY_ID.match(entity):
@@ -626,6 +665,21 @@ def validate_custom_entities(value):
             raise ValueError("Showing the state must be true or false.")
         if "visible" in options and not isinstance(options["visible"], bool):
             raise ValueError("Visibility must be true or false.")
+        if "display" in options and options["display"] not in CUSTOM_ENTITY_DISPLAYS:
+            raise ValueError("Show an extra entity as an icon, a chip or a value.")
+        if "show_name" in options and not isinstance(options["show_name"], bool):
+            raise ValueError("Showing the name must be true or false.")
+        attribute = options.get("attribute")
+        if attribute is not None and (not isinstance(attribute, str) or not ENTITY_ATTRIBUTE.match(attribute)):
+            raise ValueError("Choose an attribute such as current_temperature.")
+        precision = options.get("precision")
+        if precision is not None and (
+                not isinstance(precision, int) or isinstance(precision, bool) or not 0 <= precision <= 4):
+            raise ValueError("Decimals must be 0–4.")
+        unit = options.get("unit")
+        if unit is not None and (not isinstance(unit, str) or len(unit) > 16):
+            raise ValueError("A unit must be at most 16 characters.")
+        rules = validate_value_rules(options["rules"]) if "rules" in options else []
         # Size, visibility and state label override the view's device defaults,
         # so they are kept whenever the entity sets them.
         entry = {"entity": entity, "position": [float(v) for v in position]}
@@ -638,9 +692,20 @@ def validate_custom_entities(value):
                 entry[icon_key] = options[icon_key]
         if "size" in options:
             entry["size"] = size
-        for flag in ("show_state", "visible"):
+        for flag in ("show_state", "visible", "show_name"):
             if flag in options:
                 entry[flag] = options[flag]
+        if options.get("display", "icon") != "icon":
+            entry["display"] = options["display"]
+        if attribute:
+            entry["attribute"] = attribute
+        if precision is not None:
+            entry["precision"] = precision
+        if unit is not None:
+            # An empty unit is kept: it hides Home Assistant's unit.
+            entry["unit"] = unit.strip()
+        if rules:
+            entry["rules"] = rules
         clean[key] = entry
     return clean
 

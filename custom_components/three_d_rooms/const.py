@@ -1,5 +1,5 @@
 """Constants for 3D Rooms."""
 
 DOMAIN = "three_d_rooms"
-VERSION = "0.59.0"
+VERSION = "0.60.0"
 STATIC_URL = "/three_d_rooms_static"

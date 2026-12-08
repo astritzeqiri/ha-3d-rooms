@@ -20,6 +20,7 @@ import {
 } from "../shared/marker-icons.mjs";
 import { entityIconArt, entityInState } from "../shared/entity-icon.mjs";
 import { loadIconCatalog } from "./icon-catalog.js";
+import { enhanceControls } from "./form-controls.js";
 import { isMarkerIcon } from "../shared/marker-icons.mjs";
 
 /**
@@ -309,7 +310,7 @@ export function initMarkerEditor({
         (key) => settings[control.id]?.[key] !== undefined,
       );
       entry.details.querySelector("[data-inheritance]").textContent = customized
-        ? "Custom settings for this device"
+        ? "Custom look"
         : "Using view defaults";
       entry.details.querySelector("[data-inherit]").disabled = !customized;
       entry.visible.checked = option.visible;
@@ -374,6 +375,8 @@ export function initMarkerEditor({
             : slot === "icon_off" && slotName
               ? `Same as ${(markerStateWords(control)?.[0] || "on").toLowerCase()}`
               : "Default";
+        if (item.name.parentElement)
+          item.name.parentElement.title = `${item.name.textContent} · Change`;
         if (entry.pickedSlot() === slot)
           paint(entry.defaultTile.querySelector("svg"), art);
       }
@@ -651,7 +654,7 @@ export function initMarkerEditor({
       details.className = "marker-device-settings";
       details.name = "marker-device-tools";
       details.hidden = true;
-      details.innerHTML = `<summary><span class="marker-device-name"></span><span class="marker-device-summary"></span></summary><div class="marker-tool-heading"><strong></strong><button type="button" data-close aria-label="Close icon tools">×</button></div><div class="marker-tool-actions"><button type="button" data-undo disabled>Undo</button><button type="button" data-style aria-expanded="false">Edit icon</button><button type="button" data-more aria-expanded="false">Position</button><button type="button" data-eye aria-pressed="false">Hide icon</button></div><p class="marker-tool-hint" hidden>Drag the highlighted icon onto a room surface. Escape cancels.</p><div class="marker-appearance" hidden><div class="marker-icon-field" data-icon-slot="icon"><span class="marker-field-label" data-slot-label></span><button type="button" class="marker-icon-current" data-icon-open="icon" aria-expanded="false"><span class="marker-icon-swatch" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="marker-icon-name"></span><span class="marker-icon-change">Change</span></button></div><div class="marker-icon-field" data-icon-slot="icon_off"><span class="marker-field-label" data-slot-label></span><button type="button" class="marker-icon-current" data-icon-open="icon_off" aria-expanded="false"><span class="marker-icon-swatch" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="marker-icon-name"></span><span class="marker-icon-change">Change</span></button></div><p class="muted small" data-inheritance></p><button type="button" data-inherit>Use view defaults</button><div class="marker-tool-checks"><label class="marker-check"><input type="checkbox" data-setting="visible">Visible</label><label class="marker-check"><input type="checkbox" data-setting="show_label">State label</label></div><label>Size<select data-setting="size"><option value="24">Small</option><option value="32">Standard</option><option value="44">Large</option><option value="56">Extra large</option></select></label><label>Display<select data-setting="placement"><option value="room">On room</option><option value="tray">Below room</option></select></label><div class="marker-icon-picker" hidden><div class="marker-icon-picker-head"><button type="button" class="marker-icon-back" data-icon-back aria-label="Back to icon settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong>Choose icon</strong></div><input type="search" class="marker-icon-search" data-icon-search placeholder="Search icons" aria-label="Search icons" autocomplete="off"><p class="marker-icon-status muted small" aria-live="polite"></p><div class="marker-icon-list"></div><div class="marker-icon-results" hidden><div class="marker-icon-grid" role="group" aria-label="Search results"></div><p class="marker-icon-more muted small" hidden></p></div><p class="marker-icon-empty muted small" hidden>No icons match.</p></div></div><div class="marker-position" hidden><button type="button" data-place>Place icon</button><button type="button" data-reset>Reset</button><details><summary>Precise position</summary><p class="muted small">Offset in metres.</p><div class="marker-axes"><label>X<input data-axis="0" type="number" required min="-1000" max="1000" step="any"></label><label>Y · height<input data-axis="1" type="number" required min="-1000" max="1000" step="any"></label><label>Z<input data-axis="2" type="number" required min="-1000" max="1000" step="any"></label></div></details></div>`;
+      details.innerHTML = `<summary><span class="marker-device-name"></span><span class="marker-device-summary"></span></summary><div class="marker-tool-heading"><strong></strong><button type="button" data-close aria-label="Close icon tools">×</button></div><div class="marker-tool-actions"><button type="button" data-undo disabled>Undo</button><button type="button" data-style aria-expanded="false">Edit icon</button><button type="button" data-more aria-expanded="false">Position</button><button type="button" data-eye aria-pressed="false">Hide icon</button></div><p class="marker-tool-hint" hidden>Drag the highlighted icon onto a room surface. Escape cancels.</p><div class="marker-appearance" hidden><div class="marker-icon-field" data-icon-slot="icon"><span class="marker-field-label" data-slot-label></span><button type="button" class="marker-icon-current" data-icon-open="icon" aria-expanded="false"><span class="marker-icon-swatch" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="marker-icon-name"></span><span class="marker-icon-change">Change</span></button></div><div class="marker-icon-field" data-icon-slot="icon_off"><span class="marker-field-label" data-slot-label></span><button type="button" class="marker-icon-current" data-icon-open="icon_off" aria-expanded="false"><span class="marker-icon-swatch" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="marker-icon-name"></span><span class="marker-icon-change">Change</span></button></div><div class="marker-inherit-row"><p class="muted small" data-inheritance></p><button type="button" data-inherit>Use view defaults</button></div><div class="marker-tool-checks"><label class="panel-row">Visible<input type="checkbox" role="switch" data-setting="visible"></label><label class="panel-row">State label<input type="checkbox" role="switch" data-setting="show_label"></label></div><label class="panel-row">Size<select data-setting="size" data-seg><option value="24" data-short="S">Small</option><option value="32" data-short="M">Standard</option><option value="44" data-short="L">Large</option><option value="56" data-short="XL">Extra large</option></select></label><label class="panel-row">Display<select data-setting="placement" data-seg><option value="room">On room</option><option value="tray">Below room</option></select></label><div class="marker-icon-picker" hidden><div class="marker-icon-picker-head"><button type="button" class="marker-icon-back" data-icon-back aria-label="Back to icon settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong>Choose icon</strong></div><input type="search" class="marker-icon-search" data-icon-search placeholder="Search icons" aria-label="Search icons" autocomplete="off"><p class="marker-icon-status muted small" aria-live="polite"></p><div class="marker-icon-list"></div><div class="marker-icon-results" hidden><div class="marker-icon-grid" role="group" aria-label="Search results"></div><p class="marker-icon-more muted small" hidden></p></div><p class="marker-icon-empty muted small" hidden>No icons match.</p></div></div><div class="marker-position" hidden><button type="button" data-place>Place icon</button><button type="button" data-reset>Reset</button><details><summary>Precise position</summary><p class="muted small">Offset in metres.</p><div class="marker-axes"><label>X<input data-axis="0" type="number" required min="-1000" max="1000" step="any"></label><label>Y · height<input data-axis="1" type="number" required min="-1000" max="1000" step="any"></label><label>Z<input data-axis="2" type="number" required min="-1000" max="1000" step="any"></label></div></details></div>`;
       details.querySelector(".marker-device-name").textContent = label(control);
       // Include the device name in every field's accessible name.
       for (const input of details.querySelectorAll("input,select,button")) {
@@ -671,6 +674,7 @@ export function initMarkerEditor({
                 : input.textContent);
         input.setAttribute("aria-label", `${label(control)}: ${name.trim()}`);
       }
+      enhanceControls(details);
       const actionPaths = {
         eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path data-eye-slash d="m3 3 18 18"/>',
         undo: '<path d="M3 10h10a7 7 0 0 1 0 14" transform="translate(0 -4)"/><path d="m7 2-4 4 4 4"/>',
@@ -1336,6 +1340,7 @@ export function initMarkerEditor({
     open,
     close,
     highlight,
+    deselect: () => selected !== undefined && deselect(),
     get isOpen() {
       return !!owner;
     },

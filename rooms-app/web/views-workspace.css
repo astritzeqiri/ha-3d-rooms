@@ -1384,3 +1384,534 @@ body[data-opening-view] #saved-views-section {
     grid-column: 3;
   }
 }
+
+/* ---------------------------------------------------------------------
+   Icon panels on the model (Edit icon, Value display): sections of
+   label-left / control-right rows, segmented buttons for short choices,
+   the app's switches for on/off, and colour dots for rule colours.
+   --------------------------------------------------------------------- */
+.marker-floating-tools :is(.marker-appearance, .marker-value) {
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 12px 32px #0007;
+  overflow: auto;
+  pointer-events: auto;
+}
+.marker-floating-tools .marker-value {
+  position: absolute;
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  container-type: inline-size;
+}
+.marker-floating-tools .marker-value[hidden] {
+  display: none;
+}
+.marker-floating-tools .marker-appearance {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-height: 480px;
+}
+.marker-floating-tools .marker-appearance > :not(.marker-icon-field) {
+  grid-column: 1 / -1;
+}
+
+/* Section titles and rows */
+.panel-section {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.panel-section + .panel-section {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.panel-section-title,
+.marker-floating-tools .marker-appearance .marker-field-label {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.marker-floating-tools .panel-row,
+.marker-floating-tools .marker-appearance .entity-marker-name-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  box-sizing: border-box;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text);
+}
+.marker-floating-tools .panel-row[hidden] {
+  display: none;
+}
+.marker-floating-tools
+  :is(.panel-row, .entity-marker-name-field)
+  > :is(select:not(.seg-native), input[type="text"]) {
+  flex: 0 1 200px;
+  width: 200px;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background-color: var(--raised);
+  color: var(--text);
+  font-size: 13px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.marker-floating-tools .panel-row > select:not(.seg-native) {
+  appearance: none;
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f877b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 14px;
+  cursor: pointer;
+}
+.marker-floating-tools
+  :is(.panel-row, .entity-marker-name-field)
+  > :is(select, input[type="text"]):hover:not(:disabled) {
+  border-color: var(--line);
+}
+.marker-floating-tools
+  :is(.panel-row, .entity-marker-name-field)
+  > :is(select, input[type="text"]):focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.marker-floating-tools .panel-row > input:disabled {
+  opacity: 0.5;
+}
+.marker-floating-tools .panel-row > input[role="switch"] {
+  margin: 0;
+}
+
+/* Segmented buttons (the native select stays behind them) */
+.seg-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.seg {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--raised);
+}
+.marker-floating-tools .seg button {
+  min-width: 32px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.marker-floating-tools .seg button:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
+}
+.marker-floating-tools .seg button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 1px 3px #0005;
+}
+.marker-floating-tools .seg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Colour dots */
+.swatch-pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.marker-floating-tools .swatch-dot {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.marker-floating-tools .swatch-dot[data-empty="true"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--raised) 0 3px,
+    var(--line) 3px 5px
+  );
+}
+.marker-floating-tools .swatch-dot:hover:not(:disabled) {
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--muted);
+}
+.marker-floating-tools .swatch-dot[data-empty="true"]:hover {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--raised) 0 3px,
+    var(--line) 3px 5px
+  );
+}
+.marker-floating-tools .swatch-palette .swatch-dot[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--text);
+}
+.marker-floating-tools .swatch-dot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.swatch-palette {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: -28px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(5, 24px);
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 8px 24px #0007;
+}
+
+/* Value display: preview, then Look / Value / Rules */
+.value-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background:
+    radial-gradient(
+      circle at 80% 50%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 70%
+    ),
+    var(--canvas);
+}
+.value-preview .panel-section-title {
+  margin: 0;
+}
+.value-preview-stage.marker-editor-overlay {
+  position: relative;
+  inset: auto;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 75%;
+  font-size: 13px;
+  color: var(--muted);
+}
+.value-preview-stage .marker-editor-control {
+  position: relative;
+  left: auto;
+  top: auto;
+  max-width: 100%;
+  transform: none;
+  pointer-events: none;
+}
+.value-rules-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.value-rules-head .panel-section-title {
+  margin: 0;
+}
+.marker-floating-tools .value-add-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.marker-floating-tools .value-add-rule:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: none;
+}
+.value-add-rule svg {
+  width: 14px;
+  height: 14px;
+}
+.entity-value-rules p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.marker-value:not([data-rules="0"]) [data-rules-hint] {
+  display: none;
+}
+.entity-value-rules ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entity-value-rule {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 28px 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+}
+.entity-value-rule .value-rule-arrow {
+  display: none;
+}
+.entity-value-rule [data-rule-text] {
+  grid-column: 1 / 3;
+}
+.marker-floating-tools .entity-value-rule input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+.marker-floating-tools .entity-value-rule input:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.marker-floating-tools .entity-value-rule .seg {
+  background: var(--surface);
+}
+.marker-floating-tools .entity-value-rule .seg button {
+  min-width: 26px;
+  padding: 0 6px;
+  font-size: 13px;
+}
+.marker-floating-tools .entity-value-rule .seg button[aria-pressed="true"] {
+  background: var(--raised);
+}
+.marker-floating-tools .entity-value-rule [data-rule-remove] {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+}
+.marker-floating-tools .entity-value-rule [data-rule-remove]:hover {
+  background: var(--surface);
+  color: var(--bad);
+}
+.entity-value-rule [data-rule-remove] svg {
+  width: 14px;
+  height: 14px;
+}
+@container (min-width: 360px) {
+  .entity-value-rule {
+    grid-template-columns: auto 76px 10px minmax(0, 1fr) 28px 28px;
+  }
+  .entity-value-rule .value-rule-arrow {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+  }
+  .entity-value-rule [data-rule-text] {
+    grid-column: auto;
+  }
+}
+
+/* Edit icon: the two icons side by side, then the settings rows */
+.marker-floating-tools .marker-appearance .marker-icon-field {
+  grid-column: auto;
+  min-width: 0;
+}
+.marker-floating-tools
+  .marker-appearance
+  .marker-icon-field:has(+ .marker-icon-field[hidden]) {
+  grid-column: 1 / -1;
+}
+/* Each icon is a compact row: its label, then a small round button
+   showing the current icon (its name and "Change" stay for screen
+   readers and the tooltip). */
+.marker-floating-tools .marker-appearance .marker-icon-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+}
+.marker-floating-tools
+  .marker-appearance
+  .marker-icon-field
+  .marker-field-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+}
+.marker-floating-tools .marker-appearance .marker-icon-current {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--raised);
+}
+.marker-floating-tools .marker-appearance .marker-icon-current:hover,
+.marker-floating-tools
+  .marker-appearance
+  .marker-icon-current[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--raised);
+}
+.marker-floating-tools .marker-appearance .marker-icon-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.marker-floating-tools .marker-appearance .marker-icon-swatch svg {
+  width: 18px;
+  height: 18px;
+}
+.marker-floating-tools .marker-appearance .marker-icon-name,
+.marker-floating-tools .marker-appearance .marker-icon-change {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* "Using view defaults" with its reset button, on one row. */
+.marker-floating-tools .marker-inherit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.marker-floating-tools .marker-inherit-row [data-inheritance] {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.marker-floating-tools .marker-inherit-row [data-inherit] {
+  flex: none;
+  width: auto;
+  height: 28px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.marker-floating-tools .marker-inherit-row [data-inherit]:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: none;
+}
+.marker-floating-tools .marker-inherit-row [data-inherit]:disabled {
+  display: none;
+}
+.marker-floating-tools .marker-appearance .marker-tool-checks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 0;
+}
+.marker-floating-tools .marker-appearance .marker-tool-checks > .panel-row {
+  justify-content: space-between;
+  justify-self: stretch;
+  min-height: 36px;
+  font-size: 13px;
+}
+/* Smaller switches inside the icon panels. */
+.marker-floating-tools input[type="checkbox"][role="switch"] {
+  order: 0;
+  box-sizing: border-box;
+  width: 36px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  border-radius: 999px;
+}
+.marker-floating-tools input[type="checkbox"][role="switch"]::after {
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+}
+.marker-floating-tools input[type="checkbox"][role="switch"]:checked::after {
+  transform: translateX(16px);
+}
+.marker-floating-tools input[type="checkbox"][role="switch"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

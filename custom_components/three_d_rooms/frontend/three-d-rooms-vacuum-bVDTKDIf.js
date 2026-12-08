@@ -241,8 +241,47 @@ var s = {
 	min: 24,
 	max: 64,
 	standard: 32
-}, c = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/, l = /^[a-z0-9][a-z0-9_-]{0,79}$/;
-function u(e) {
+}, c = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/, l = /^[a-z0-9][a-z0-9_-]{0,79}$/, u = [
+	"icon",
+	"chip",
+	"value"
+], d = [
+	"is",
+	"above",
+	"below"
+], f = /^[a-zA-Z0-9_]{1,64}$/, p = /^#[0-9a-f]{6}$/i, m = [
+	"display",
+	"show_name",
+	"attribute",
+	"precision",
+	"unit",
+	"rules"
+];
+function h(e) {
+	if (!Array.isArray(e) || e.length > 12) throw Error("Use at most 12 value rules for one entity.");
+	return e.map((e) => {
+		if (!e || typeof e != "object" || Array.isArray(e) || Object.keys(e).some((e) => ![
+			"test",
+			"value",
+			"text",
+			"color"
+		].includes(e)) || !d.includes(e.test)) throw Error("Invalid value rule.");
+		if (e.test === "is") {
+			if (typeof e.value != "string" || !e.value.length || e.value.length > 64) throw Error("A value rule needs a state of at most 64 characters.");
+		} else if (typeof e.value != "number" || !Number.isFinite(e.value)) throw Error("Above and below rules need a number.");
+		if (e.text !== void 0 && (typeof e.text != "string" || e.text.length > 40)) throw Error("A value rule's text must be at most 40 characters.");
+		if (e.color !== void 0 && !p.test(e.color)) throw Error("A value rule's colour must look like #ff9800.");
+		let t = e.text?.trim();
+		if (!t && !e.color) throw Error("A value rule needs a text, a colour or both.");
+		return {
+			test: e.test,
+			value: e.value,
+			...t ? { text: t } : {},
+			...e.color ? { color: e.color.toLowerCase() } : {}
+		};
+	});
+}
+function g(e) {
 	if (!e || typeof e != "object" || Array.isArray(e) || Object.keys(e).length > 48) throw Error("Use at most 48 extra entities in one view.");
 	let t = {};
 	for (let [n, r] of Object.entries(e)) {
@@ -255,7 +294,8 @@ function u(e) {
 			"icon_off",
 			"size",
 			"show_state",
-			"visible"
+			"visible",
+			...m
 		].includes(e))) throw Error("Invalid extra entity settings.");
 		if (typeof r.entity != "string" || r.entity.length > 255 || !c.test(r.entity)) throw Error("Choose a Home Assistant entity such as sensor.hallway.");
 		if (!Array.isArray(r.position) || r.position.length !== 3 || r.position.some((e) => !Number.isFinite(e) || Math.abs(e) > 1e3)) throw Error("An extra entity position must be three numbers.");
@@ -265,30 +305,44 @@ function u(e) {
 		if (r.size !== void 0 && (!Number.isInteger(r.size) || r.size < s.min || r.size > s.max)) throw Error(`An extra entity size must be ${s.min}–${s.max} pixels.`);
 		if (r.show_state !== void 0 && typeof r.show_state != "boolean") throw Error("Showing the state must be true or false.");
 		if (r.visible !== void 0 && typeof r.visible != "boolean") throw Error("Visibility must be true or false.");
-		let e = r.name?.trim();
+		if (r.display !== void 0 && !u.includes(r.display)) throw Error("Show an extra entity as an icon, a chip or a value.");
+		if (r.show_name !== void 0 && typeof r.show_name != "boolean") throw Error("Showing the name must be true or false.");
+		if (r.attribute !== void 0 && (typeof r.attribute != "string" || !f.test(r.attribute))) throw Error("Choose an attribute such as current_temperature.");
+		if (r.precision !== void 0 && (!Number.isInteger(r.precision) || r.precision < 0 || r.precision > 4)) throw Error("Decimals must be 0–4.");
+		if (r.unit !== void 0 && (typeof r.unit != "string" || r.unit.length > 16)) throw Error("A unit must be at most 16 characters.");
+		let e = r.rules === void 0 ? void 0 : h(r.rules), a = r.name?.trim();
 		t[n] = {
 			entity: r.entity,
 			position: [...r.position],
 			...r.room ? { room: r.room } : {},
-			...e ? { name: e } : {},
+			...a ? { name: a } : {},
 			...r.icon ? { icon: r.icon } : {},
 			...r.icon_off ? { icon_off: r.icon_off } : {},
 			...r.size === void 0 ? {} : { size: r.size },
 			...r.show_state === void 0 ? {} : { show_state: r.show_state },
-			...r.visible === void 0 ? {} : { visible: r.visible }
+			...r.visible === void 0 ? {} : { visible: r.visible },
+			...r.display && r.display !== "icon" ? { display: r.display } : {},
+			...r.show_name === void 0 ? {} : { show_name: r.show_name },
+			...r.attribute ? { attribute: r.attribute } : {},
+			...r.precision === void 0 ? {} : { precision: r.precision },
+			...r.unit === void 0 ? {} : { unit: r.unit.trim() },
+			...e?.length ? { rules: e } : {}
 		};
 	}
 	return t;
 }
-function d(e = {}, t = {}) {
+function _(e = {}, t = {}) {
+	let n = e.display || "icon";
 	return {
 		...e,
+		display: n,
+		show_name: e.show_name ?? n === "chip",
 		size: e.size ?? t?.size ?? s.standard,
 		show_state: e.show_state ?? t?.show_label ?? !0,
 		visible: e.visible ?? t?.visible ?? !0
 	};
 }
-var f = /* @__PURE__ */ new Set([
+var v = /* @__PURE__ */ new Set([
 	"light",
 	"switch",
 	"input_boolean",
@@ -297,22 +351,22 @@ var f = /* @__PURE__ */ new Set([
 	"script",
 	"siren",
 	"humidifier"
-]), p = {
+]), y = {
 	button: "press",
 	input_button: "press",
 	scene: "turn_on"
 };
-function m(e) {
+function b(e) {
 	let t = String(e || "").split(".")[0];
-	return f.has(t) ? {
+	return v.has(t) ? {
 		domain: t,
 		service: t === "script" ? "turn_on" : "toggle"
-	} : p[t] ? {
+	} : y[t] ? {
 		domain: t,
-		service: p[t]
+		service: y[t]
 	} : null;
 }
-var h = /* @__PURE__ */ new Set([
+var x = /* @__PURE__ */ new Set([
 	"on",
 	"open",
 	"opening",
@@ -328,7 +382,7 @@ var h = /* @__PURE__ */ new Set([
 	"cleaning",
 	"detected"
 ]);
-function g(e) {
+function S(e) {
 	let { state: t, attributes: n = {} } = e;
 	if (n.device_class === "timestamp") {
 		let e = new Date(t);
@@ -344,32 +398,67 @@ function g(e) {
 	let r = n.unit_of_measurement;
 	return r ? `${t} ${r}` : String(t).replace(/_/g, " ");
 }
-function _(e, t) {
+var C = /^[A-Z]{3}$/;
+function w(e, t, n, r) {
+	let i = t === void 0 ? {} : {
+		minimumFractionDigits: t,
+		maximumFractionDigits: t
+	};
+	if (r) try {
+		return new Intl.NumberFormat(void 0, {
+			style: "currency",
+			currency: r,
+			...i
+		}).format(e);
+	} catch {}
+	let a = new Intl.NumberFormat(void 0, i).format(e);
+	return n ? `${a} ${n}` : a;
+}
+function T(e, t) {
+	let n = typeof t == "number" ? t : Number(t), r = t !== "" && t !== null && Number.isFinite(n);
+	return (e || []).find((e) => e.test === "is" ? String(t ?? "").toLowerCase() === e.value.toLowerCase() : r && (e.test === "above" ? n > e.value : n < e.value)) || null;
+}
+function E(e, t, n = {}) {
+	let r = e.attributes || {}, i = n.attribute, a = i ? r[i] : e.state, o = typeof a == "number" ? a : Number(a), s = a !== "" && a != null && Number.isFinite(o), c = i ? void 0 : r.unit_of_measurement, l = n.unit ?? c, u;
+	if (s && n.precision !== void 0) u = w(o, n.precision, l, n.unit === void 0 && r.device_class === "monetary" && C.test(c || "") ? c : void 0);
+	else if (i) u = a == null ? "—" : s ? w(o, void 0, l) : typeof a == "object" ? JSON.stringify(a) : String(a).replace(/_/g, " ");
+	else {
+		try {
+			u = t?.(e);
+		} catch {
+			u = void 0;
+		}
+		u ||= S(e), n.unit !== void 0 && c && (u = u.endsWith(c) ? (u.slice(0, -c.length).trim() + " " + l).trim() : s ? w(o, void 0, l) : u);
+	}
+	let d = T(n.rules, a);
+	return d?.text && (u = d.text.replace(/\{value\}/g, u)), {
+		text: u,
+		color: d?.color || null
+	};
+}
+function D(e, t, n = {}) {
 	if (!e) return {
 		active: !1,
 		unavailable: !0,
 		badge: "?",
-		description: "not found"
+		description: "not found",
+		value: "?",
+		color: null
 	};
-	let n = ["unavailable", "unknown"].includes(e.state), r;
-	try {
-		r = t?.(e);
-	} catch {
-		r = void 0;
-	}
-	r ||= g(e);
-	let i = e.entity_id.split(".")[0];
+	let r = ["unavailable", "unknown"].includes(e.state), { text: i, color: a } = E(e, t, n), o = e.entity_id.split(".")[0];
 	return {
-		active: !n && (i === "lock" ? e.state === "locked" : h.has(e.state) && i !== "sensor"),
-		unavailable: n,
-		badge: r.length > 14 ? r.slice(0, 13) + "…" : r,
-		description: r
+		active: !r && (o === "lock" ? e.state === "locked" : x.has(e.state) && o !== "sensor"),
+		unavailable: r,
+		badge: i.length > 14 ? i.slice(0, 13) + "…" : i,
+		description: i,
+		value: i.length > 40 ? i.slice(0, 39) + "…" : i,
+		color: a
 	};
 }
-function v(e, t) {
+function O(e, t) {
 	return e.visible === !1 ? !1 : !e.room || !t || t.has(e.room);
 }
-var y = {
+var k = {
 	temperature: "mdi:thermometer",
 	humidity: "mdi:water-percent",
 	timestamp: "mdi:clock-outline",
@@ -387,7 +476,7 @@ var y = {
 	occupancy: "mdi:home-account",
 	moisture: "mdi:water",
 	smoke: "mdi:smoke-detector"
-}, b = {
+}, A = {
 	sensor: "mdi:eye",
 	binary_sensor: "mdi:checkbox-blank-circle-outline",
 	switch: "mdi:toggle-switch-variant",
@@ -419,11 +508,11 @@ var y = {
 	siren: "mdi:bullhorn",
 	update: "mdi:package-up"
 };
-function x(e, t) {
+function j(e, t) {
 	let n = String(e || "").split(".")[0];
-	return y[t?.attributes?.device_class] || b[n] || "mdi:information-outline";
+	return k[t?.attributes?.device_class] || A[n] || "mdi:information-outline";
 }
-function S(e) {
+function M(e) {
 	let t = e?.entity_id || "";
 	return {
 		battery_charging: "mdi:battery-charging",
@@ -435,10 +524,10 @@ function S(e) {
 	}[e?.attributes?.device_class] || {
 		time: "mdi:clock-outline",
 		input_datetime: "mdi:clock-outline"
-	}[t.split(".")[0]] || x(t, e);
+	}[t.split(".")[0]] || j(t, e);
 }
 // shared/vacuum.mjs
-var C = {
+var N = {
 	cleaning: "Cleaning",
 	docked: "Docked",
 	idle: "Idle",
@@ -473,11 +562,11 @@ Object.values({
 		capability: "locate"
 	}
 }).map((e) => e.capability);
-function w(e) {
-	let t = e?.state, n = !e || !/^vacuum\./.test(e.entity_id || "") || !(t in C), r = e?.attributes?.battery_level;
+function P(e) {
+	let t = e?.state, n = !e || !/^vacuum\./.test(e.entity_id || "") || !(t in N), r = e?.attributes?.battery_level;
 	return {
 		state: n ? void 0 : t,
-		label: n ? "Unavailable" : C[t],
+		label: n ? "Unavailable" : N[t],
 		cleaning: t === "cleaning",
 		returning: t === "returning",
 		docked: t === "docked",
@@ -489,7 +578,7 @@ function w(e) {
 		unavailable: n
 	};
 }
-function T(e) {
+function F(e) {
 	let [t = 0, , n = 1] = e?.facing || [], r = Math.hypot(t, n);
 	return r > 1e-6 ? [
 		t / r,
@@ -501,17 +590,17 @@ function T(e) {
 		1
 	];
 }
-function E(e, t = []) {
+function I(e, t = []) {
 	let n = e?.members?.length ? e.members.map((e) => [e.model, e.areaId]) : [[e?.id, e?.areaId]], r = [];
 	for (let e of t) for (let [t, i] of n) e && i === e && t && !r.includes(t) && r.push(t);
 	return r;
 }
-var D = /^(switch|input_boolean|binary_sensor|fan)\./;
-function O(e = [], t = {}, n = () => null, r = []) {
-	return e.filter((e) => !r.includes(e) && D.test(e) && !n(e) && t?.[e]?.state === "on");
+var L = /^(switch|input_boolean|binary_sensor|fan)\./;
+function R(e = [], t = {}, n = () => null, r = []) {
+	return e.filter((e) => !r.includes(e) && L.test(e) && !n(e) && t?.[e]?.state === "on");
 }
-var k = (e, t) => typeof e == "string" && typeof t == "string" && e.trim().toLocaleLowerCase() === t.trim().toLocaleLowerCase();
-function A(e) {
+var z = (e, t) => typeof e == "string" && typeof t == "string" && e.trim().toLocaleLowerCase() === t.trim().toLocaleLowerCase();
+function B(e) {
 	let t = e?.state;
 	return typeof t == "string" && t.trim() && ![
 		"unknown",
@@ -519,22 +608,22 @@ function A(e) {
 		"none"
 	].includes(t) ? t : null;
 }
-function j(e, t = {}) {
+function V(e, t = {}) {
 	if (!e) return null;
-	let { segments: n = [], mapping: r = {}, areas: i = [] } = t, a = n.filter((t) => k(t?.name, e)).map((e) => e.id);
+	let { segments: n = [], mapping: r = {}, areas: i = [] } = t, a = n.filter((t) => z(t?.name, e)).map((e) => e.id);
 	if (a.length) {
 		for (let [e, t] of Object.entries(r || {})) if ([t].flat().some((e) => a.includes(e))) return e;
 	}
-	return i.find((t) => k(t?.name, e) || (t?.aliases || []).some((t) => k(t, e)))?.area_id ?? null;
+	return i.find((t) => z(t?.name, e) || (t?.aliases || []).some((t) => z(t, e)))?.area_id ?? null;
 }
-function M(e, t, n = {}) {
+function H(e, t, n = {}) {
 	if (!e || !t) return null;
-	let r = j(t, n);
+	let r = V(t, n);
 	if (r) {
-		let [t] = E(e, [r]);
+		let [t] = I(e, [r]);
 		if (t) return { room: t };
 	}
-	let i = (e.members?.length ? e.members.map((t) => [t.model, e.roomTitles?.[t.model] || e.controls?.find((e) => e.sourceModel === t.model)?.roomTitle]) : [[e.id, e.title]]).find(([e, n]) => e && k(n, t));
+	let i = (e.members?.length ? e.members.map((t) => [t.model, e.roomTitles?.[t.model] || e.controls?.find((e) => e.sourceModel === t.model)?.roomTitle]) : [[e.id, e.title]]).find(([e, n]) => e && z(n, t));
 	return i ? { room: i[0] } : r ? { away: !0 } : null;
 }
-export { E as a, d as c, m as d, S as f, o as g, a as h, M as i, v as l, i as m, T as n, w as o, u as p, O as r, x as s, A as t, _ as u };
+export { I as a, _ as c, b as d, M as f, o as g, a as h, H as i, O as l, i as m, F as n, P as o, g as p, R as r, j as s, B as t, D as u };

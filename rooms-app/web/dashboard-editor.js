@@ -33,6 +33,8 @@ export function initDashboardEditor({
     onChange: update,
     entityFor,
     resolveIcon,
+    // One icon's tools at a time: a device closes an extra entity's.
+    onSelect: () => extraEntities?.deselect(),
   });
   // The full-screen page shows the saved view, so only a saved view has one.
   const fullscreen = $("fullscreen-open");
@@ -65,6 +67,7 @@ export function initDashboardEditor({
     resolveIcon,
     onChange: () => update(),
     defaults: () => markerEditor.read()._defaults,
+    onSelect: () => markerEditor.deselect(),
   });
   // Device marker settings plus the view's room buttons (`_rooms`) and extra
   // entities (`_entities`).

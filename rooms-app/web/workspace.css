@@ -2264,3 +2264,67 @@ button.setup-step:hover {
 .ve-suggest {
   justify-self: start;
 }
+
+/* Extra entities: value display (chip or value-only pills, rules). */
+.entity-marker-control[data-display="chip"],
+.entity-marker-control[data-display="value"] {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 220px;
+  height: auto !important;
+  min-height: var(--marker-size, 32px);
+  padding: 3px 12px 3px 6px !important;
+  border-radius: 999px !important;
+  white-space: nowrap;
+}
+.entity-marker-control[data-display="value"] {
+  padding: 3px 12px !important;
+}
+.entity-marker-control[data-display="value"] .marker-editor-icon {
+  display: none;
+}
+.entity-marker-control .entity-marker-text {
+  display: contents;
+}
+.entity-marker-control:is([data-display="chip"], [data-display="value"])
+  .entity-marker-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.15;
+}
+.entity-marker-control[data-display="value"] .entity-marker-text {
+  align-items: center;
+}
+.entity-marker-control .marker-editor-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.marker-editor-overlay
+  .entity-marker-control:is([data-display="chip"], [data-display="value"])
+  .marker-editor-badge {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: clamp(11px, calc(var(--marker-size, 32px) * 0.42), 17px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.entity-marker-control[data-colored="true"] {
+  border-color: var(--custom-color) !important;
+  color: var(--custom-color);
+}
