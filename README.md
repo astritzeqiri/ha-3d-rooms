@@ -18,6 +18,29 @@ Bring your home into Home Assistant as an interactive 3D model. Import prepared 
 
 **The room manager, the dashboard card and the full-screen page come together in one integration.** There is nothing else to install, and no Node or add-on to run.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.jpg" alt="3D Rooms dashboard card showing a two-floor house with live light, shade, lock and air-conditioner markers, an at-a-glance status bar and floor switcher" width="100%" />
+  <br />
+  <sub><b>Dashboard card</b>: the whole house in 3D with live device markers, an at-a-glance status bar, day/night lighting and a floor switcher.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="68%" valign="top">
+      <img src="docs/screenshots/manager.jpg" alt="3D Rooms manager in the Home Assistant sidebar, listing rooms by floor beside the 3D house and a get-started checklist" />
+      <br />
+      <sub><b>Room manager</b> in the sidebar: import rooms or a whole house, connect devices to entities, place icons and save dashboard views.</sub>
+    </td>
+    <td width="32%" valign="top">
+      <img src="docs/screenshots/phone.jpg" alt="3D Rooms full-screen view on a phone with large device markers and floor buttons" />
+      <br />
+      <sub><b>Full-screen view</b> on a phone: tap any marker to control that device.</sub>
+    </td>
+  </tr>
+</table>
+
 ## iPhone and iPad app
 
 **3D Rooms for Home** opens a saved room, floor or house view full screen on your iPhone or iPad. Sign in with your Home Assistant account and choose the view you want at launch. On iOS 18 or later, you can also open it from a Home Screen widget, the Lock Screen or Control Center. [Get the iOS viewer source and build instructions](https://github.com/astritzeqiri/ha-3d-rooms-ios-viewer#build-and-run-from-source).
