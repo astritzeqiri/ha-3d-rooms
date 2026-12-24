@@ -1,10 +1,11 @@
-# Unreleased — faster opening on the full-screen page and iOS app, 2026-12-24
+# 0.61.0 — faster opening on the full-screen page and iOS app, 2026-12-24
 
-Based on 0.60.0. `SceneView.loadLayers` decodes rooms in parallel and compiles only the opening floor (`show`); `holdFirstFrame`/`showFirstFrame()` draw once, after states and daylight are set; `compileShown` waits for every program and runs its first-use check before the frame (a synchronous GL query mid-frame waits for all queued draws). `standalone.js` sends its startup requests together (`prefetchWS`, keyed by `shared/ws-requests.mjs`). The card emits `three-d-rooms-progress` (0 to 1) and `three-d-rooms-settled`; the page forwards them to the app's `room` message handler, and `data-room-signal` tells the app that it does. Static scripts are served with cache headers; `index.html` and `basis/` are not.
+Released as 0.61.0, based on 0.60.0. `SceneView.loadLayers` decodes rooms in parallel and compiles only the opening floor (`show`); `holdFirstFrame`/`showFirstFrame()` draw once, after states and daylight are set; `compileShown` waits for every program and runs its first-use check before the frame (a synchronous GL query mid-frame waits for all queued draws). `standalone.js` sends its startup requests together (`prefetchWS`, keyed by `shared/ws-requests.mjs`). The card emits `three-d-rooms-progress` (0 to 1) and `three-d-rooms-settled`; the page forwards them to the app's `room` message handler, and `data-room-signal` tells the app that it does. Static scripts are served with cache headers; `index.html` and `basis/` are not.
 
 - 423 frontend tests, format check, build, host Python tests, and the native Python tests in the Home Assistant container pass.
 - iPhone 17 Pro simulator (iOS 26.5, Mac graphics), five-room house kept on the device, expired access token, time from launch until the live room is shown: about 4.8 s before, 3.6 s after; with an 80 ms round trip 5.8 s before, 3.9 s after. The changed app shows the room's last picture at about 1.5 s.
 - The simulator's WebKit graphics process crashed while uploading ETC2 textures; the app hides that format in simulator builds only. No new crash reports since.
+- The extracted 0.61.0 integration ZIP runs in the local Home Assistant (`.local/artifact-0610`): native tests, a real dashboard card (first load and reload), the manager and the full-screen page open without errors, and the whole-house card looks the same as with 0.60.0's frontend.
 - Not checked: a real iPhone or iPad, and HACS download of this version.
 
 # 0.60.0 — value display for extra entities, 2026-12-08

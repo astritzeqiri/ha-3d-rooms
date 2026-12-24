@@ -1,8 +1,8 @@
-## Unreleased
+## 0.61.0
 
 - **The iOS app and full-screen page open faster.** A room already kept on the device used to be drawn three times before it was shown, and its shaders were partly built and checked while drawing. It is now drawn once, with everything ready beforehand; the rooms of a house unpack side by side, and the page asks Home Assistant for everything it needs at once. The page's scripts are also kept by the browser between visits (a new version still loads at once).
 - **One loading bar for the whole load.** The bar used to cover only the download and disappeared during "Preparing the 3D view…". It now runs from start to finish, and a room read from the device says "Opening" instead of "Downloading".
-- **For the iOS app:** the full-screen page now tells the app how far the room is and when it is on screen, so the app can show the room's last picture meanwhile (needs the next app version).
+- **For the iOS app:** the full-screen page now tells the app how far the room is and when it is on screen, so the app can show the room's last picture meanwhile (needs app build 11 or newer).
 
 ## 0.60.0
 
