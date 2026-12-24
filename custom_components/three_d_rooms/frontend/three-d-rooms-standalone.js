@@ -3415,7 +3415,7 @@ async function Et() {
 			if (e.state !== "shown") return $(e.state);
 			requestAnimationFrame(() => requestAnimationFrame(() => $(e.state)));
 		}
-	}), d.setAttribute("fill-page", "");
+	}), d.setAttribute("fill-page", ""), globalThis.webkit?.messageHandlers?.room && d.setAttribute("keep-camera", "");
 	let p = vt(localStorage, u, navigator.language), m = () => {}, h = yt(r, l, p, () => m());
 	a = ie({
 		auth: t,

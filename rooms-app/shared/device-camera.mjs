@@ -9,10 +9,18 @@ import { validateCameraSnapshot } from "./camera-view.mjs";
  * is sent to Home Assistant. Every access tolerates blocked storage.
  */
 const PREFIX = "three-d-rooms:device-camera:";
+/** How the iOS app's room was left, to open it like its picture. */
+const LAST = "three-d-rooms:last-camera:";
 
-export function deviceCameraKey({ card, view, plan = false, aspect = 1 }) {
+export function deviceCameraKey({
+  card,
+  view,
+  plan = false,
+  aspect = 1,
+  last = false,
+}) {
   if (!card || !view) return null;
-  return `${PREFIX}${card}:${view}:${plan ? "plan" : "3d"}:${aspect < 1 ? "portrait" : "landscape"}`;
+  return `${last ? LAST : PREFIX}${card}:${view}:${plan ? "plan" : "3d"}:${aspect < 1 ? "portrait" : "landscape"}`;
 }
 
 /** The saved framing for `key`, or undefined (missing, broken or blocked). */

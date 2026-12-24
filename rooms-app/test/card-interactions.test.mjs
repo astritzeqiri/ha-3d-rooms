@@ -44,7 +44,11 @@ const cleared = [];
 function cardHarness() {
   let Card;
   const context = vm.createContext({
-    HTMLElement: class {},
+    HTMLElement: class {
+      hasAttribute() {
+        return false;
+      }
+    },
     customElements: {
       get: () => false,
       define: (_, value) => {
@@ -1434,6 +1438,71 @@ test("the page asks for a new picture only when the opening view is still", () =
     fire();
     assert.deepEqual(told, ["picture"], state);
   }
+});
+test("the iOS app's room is pictured and opened the way it was left", () => {
+  globalThis.__floorPlanStore = new Map();
+  const { card, told, fire } = pageCard();
+  const camera = {
+    projection: "perspective",
+    position: [3, 4, 5],
+    target: [0, 0, 0],
+    up: [0, 1, 0],
+    aspect: 0.46,
+    zoom: 1.4,
+    referenceZoom: 1.4,
+    heading: 30,
+    tilt: 40,
+    fov: 35,
+  };
+  const attributes = new Set(["fill-page", "keep-camera"]);
+  let framed = 0;
+  Object.assign(card, {
+    hasAttribute: (name) => attributes.has(name),
+    _sourceConfig: { saved_view: "v1" },
+    _container: {
+      getBoundingClientRect: () => ({ width: 440, height: 956 }),
+    },
+    _syncCameraButtons() {},
+    _view: {
+      shadowsLater: false,
+      model: { id: "h-home" },
+      options: { mode: "front" },
+      captureView: () => ({ camera }),
+      reset: () => framed++,
+    },
+  });
+  const key = "three-d-rooms:last-camera:v1:h-home:3d:portrait";
+  const house = { id: "h-home" };
+  // Turned: the camera is kept only once there is a picture of it.
+  card._cameraMoved = true;
+  card._noteCamera();
+  assert.equal(globalThis.__floorPlanStore.has(key), false);
+  fire();
+  assert.deepEqual(told, ["picture"]);
+  assert.ok(globalThis.__floorPlanStore.has(key));
+  // The next visit opens like that; a single room or a floor does not.
+  card._openAsLeft = true;
+  card._openedAsLeft = false;
+  assert.equal(card._leftCamera({ ...house, focusRoom: "a" }, 0.46), undefined);
+  assert.equal(card._openedAsLeft, false);
+  assert.equal(card._leftCamera(house, 0.46, false).zoom, 1.4);
+  assert.equal(card._openedAsLeft, true);
+  card._floor = "up";
+  assert.equal(card._leftCamera(house, 0.46, false), undefined);
+  card._floor = null;
+  // Reset goes back to the view's framing, and so does its picture.
+  card._resetView();
+  assert.equal(framed, 1);
+  assert.equal(card._leftCamera(house, 0.46, false), undefined);
+  fire();
+  assert.deepEqual(told, ["picture", "picture"]);
+  assert.equal(globalThis.__floorPlanStore.has(key), false);
+  // A browser keeps opening at the saved framing.
+  attributes.delete("keep-camera");
+  card._cameraMoved = true;
+  card._takePicture();
+  assert.equal(told.length, 2);
+  assert.equal(globalThis.__floorPlanStore.has(key), false);
 });
 test("a dashboard card never asks for pictures", () => {
   const { card, told, fire } = pageCard();

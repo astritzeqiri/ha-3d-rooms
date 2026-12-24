@@ -1,3 +1,9 @@
+## 0.63.0
+
+- **In the iOS app, a room opens the way you left it.** Turn or zoom the room and it opens at that angle next time, matching the picture the app shows while loading. The home button goes back to the view's framing. Dashboards and browsers still open at the view's framing.
+- **The app gets a new picture right after you turn the room**, not only after a light, shade or time of day changed.
+- **The first time a view opens on a phone, its thumbnail shows the whole house** instead of an enlarged, blurry part of it.
+
 ## 0.62.1
 
 - **Nothing stays black after the graphics restart.** iOS can stop a page's graphics while the app is away. The room came back with some textures missing (black stairs, for example); it is now read again.

@@ -1,3 +1,11 @@
+# 0.63.0 — the iOS app's room opens as it was left, 2026-12-24
+
+Released as 0.63.0, based on 0.62.1. In the iOS app only (`keep-camera`, set when the app's message handler exists), the card stores the camera under `three-d-rooms:last-camera:` in local storage, always together with a `picture` or `complete` message, so the app's picture and the opening camera belong together. The next load frames the room with it, before a framing saved with Adjust view. Choosing a floor or a room, the floor plan, Adjust view and the home button drop it. A picture is asked for 0.6 s after the camera stops moving (at least 2 s after the previous one). Portrait full-screen pages show the thumbnail with `object-fit: contain`.
+
+- Frontend tests, format check, build, host Python tests, and the native Python tests in the Home Assistant container pass.
+- iPhone 17 Pro Max simulator (iOS 27.2) with the code of app build 15: turning the room saved a new picture, and after closing the app the room opened at the same angle as that picture; the home button brought back the view's framing and its picture. Storing and restoring the camera 50 times does not move it.
+- Not checked: a real iPhone or iPad, landscape, and HACS download of this version.
+
 # 0.62.1 — graphics that stopped, and pictures for the app, 2026-12-24
 
 Released as 0.62.1, based on 0.62.0. After `webglcontextrestored` the card clears the decoded assets and loads the room again (at most once in 30 s), because image bitmaps decoded by the graphics process are lost with it. The card emits `three-d-rooms-settled` with `loading` (each load, and lost graphics; `failed` when they stay away for 6 s) and `picture` (`fill-page` only: the opening view is shown, nothing is open over it and something was drawn; at most every 8 s). The page forwards both as objects, since app builds 11 to 13 read any other string as a failure.

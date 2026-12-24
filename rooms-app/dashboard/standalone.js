@@ -130,6 +130,10 @@ async function start() {
   });
   // Sized by the page and kept clear of the iPhone status bar and notch.
   card.setAttribute("fill-page", "");
+  // The iOS app shows a picture of the room until it is ready: open it the
+  // way it was left, so that the two match.
+  if (globalThis.webkit?.messageHandlers?.room)
+    card.setAttribute("keep-camera", "");
   // State words as Home Assistant shows them (a door: Open/Closed).
   const language = pageLanguage(localStorage, config, navigator.language);
   let refreshWords = () => {};
