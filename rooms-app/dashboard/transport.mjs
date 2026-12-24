@@ -14,7 +14,7 @@ export async function connectModel(hass, config, origin, fetcher = fetch) {
       preview: false,
       // `onProgress({ index, count, loaded, total })` follows the room downloads.
       // `fresh` skips the rooms kept on this device and downloads them again.
-      // `onModel({ model, configured, views })` reports the rooms and devices
+      // `onModel({ model, configured, floors, views })` reports the rooms and devices
       // before any 3D download, so the card can offer its panels meanwhile.
       async load({ onProgress, onModel, fresh = false } = {}) {
         const models = await hass.callWS(modelsRequest());
@@ -30,7 +30,7 @@ export async function connectModel(hass, config, origin, fetcher = fetch) {
           configured,
           config.floor_selector !== false,
         );
-        onModel?.({ model, configured, views });
+        onModel?.({ model, configured, floors, views });
         if (model.members) {
           const layers = [];
           try {

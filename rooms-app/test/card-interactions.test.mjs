@@ -28,6 +28,13 @@ import {
   readDeviceCamera,
   writeDeviceCamera,
 } from "../shared/device-camera.mjs";
+import { selectHouseView } from "../shared/house-floors.mjs";
+import {
+  captureLayout,
+  layoutScene,
+  readLayout,
+  writeLayout,
+} from "../shared/last-layout.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -129,6 +136,11 @@ function cardHarness() {
     spreadButtons,
     roomFocusView,
     deviceCameraKey,
+    selectHouseView,
+    captureLayout,
+    layoutScene,
+    readLayout,
+    writeLayout,
     readDeviceCamera,
     writeDeviceCamera,
     globalThis: undefined,
@@ -1503,6 +1515,110 @@ test("the iOS app's room is pictured and opened the way it was left", () => {
   card._takePicture();
   assert.equal(told.length, 2);
   assert.equal(globalThis.__floorPlanStore.has(key), false);
+});
+/** The card in the iOS app, with a picture and layout of the last visit. */
+function liveCard({ width = 440, saved = true } = {}) {
+  const { card, told } = pageCard();
+  const attributes = new Map([
+    ["fill-page", ""],
+    ["keep-camera", ""],
+    ["picture-ready", ""],
+  ]);
+  const model = {
+    id: "h-home",
+    controls: [{ id: "lamp", type: "light" }],
+    bindings: { lamp: "light.lamp" },
+  };
+  const key = deviceCameraKey({
+    card: "v1",
+    view: "h-home",
+    aspect: 0.46,
+    last: true,
+  });
+  globalThis.__floorPlanStore = new Map();
+  if (saved)
+    globalThis.__floorPlanStore.set(
+      "three-d-rooms:last-layout:" + key,
+      JSON.stringify({
+        width: 440,
+        height: 956,
+        moved: true,
+        points: { lamp: [120, 300, 1] },
+        custom: {},
+        covered: [],
+        rooms: null,
+        tags: [],
+      }),
+    );
+  const calls = [];
+  for (const name of [
+    "_syncFloorSwitch",
+    "_syncCameraButtons",
+    "_syncDaylightSwitch",
+    "_syncEditButton",
+    "_buildAccess",
+    "_syncRoomTags",
+    "_states",
+    "_positionButtons",
+    "_watchPresses",
+    "_showUpdating",
+    "_buildLightPanel",
+    "_notice",
+  ])
+    card[name] = () => calls.push(name);
+  Object.assign(card, {
+    _view: null,
+    _loading: true,
+    _config: { model: "h-home" },
+    _sourceConfig: { saved_view: "v1" },
+    _hass: { states: { "light.lamp": { state: "on", attributes: {} } } },
+    _container: {
+      clientWidth: width,
+      clientHeight: 956,
+      getBoundingClientRect: () => ({ width, height: 956 }),
+    },
+    _cameraOptions: () => ({ mode: "front" }),
+    hasAttribute: (name) => attributes.has(name),
+    setAttribute: (name, value) => attributes.set(name, value),
+  });
+  return { card, told, calls, model, attributes };
+}
+test("devices work over the app's picture while the room loads", async () => {
+  const { card, told, calls, model, attributes } = liveCard();
+  card._showEarlyPanels({ model, floors: [], views: [] });
+  assert.deepEqual(told, ["live"]);
+  assert.ok(attributes.has("over-picture"));
+  assert.ok(calls.includes("_buildAccess") && calls.includes("_states"));
+  assert.equal(card._cameraMoved, true);
+  const at = card._scene.fixtureScreenPosition("lamp");
+  assert.deepEqual([at.x, at.y, at.visible], [120, 300, true]);
+  // A light switches at once.
+  const services = [];
+  card._hass.callService = async (...call) => services.push(call);
+  card.shadowRoot = {
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  card._offerUndo = () => {};
+  await card._toggle("lamp");
+  assert.equal(services.length, 1);
+  assert.equal(services[0][0] + "." + services[0][1], "light.toggle");
+  // A single room needs the 3D scene: it opens once that is there.
+  card._focusRoom("office");
+  assert.equal(typeof card._afterLoad, "function");
+  assert.ok(calls.includes("_notice"));
+});
+test("without a matching picture, icons wait for the room", () => {
+  for (const options of [{ saved: false }, { width: 390 }]) {
+    const { card, told, model } = liveCard(options);
+    card._showEarlyPanels({ model, floors: [], views: [] });
+    assert.deepEqual(told, []);
+    assert.equal(card._standIn, undefined);
+  }
+  const { card, told, model, attributes } = liveCard();
+  attributes.delete("picture-ready");
+  card._showEarlyPanels({ model, floors: [], views: [] });
+  assert.deepEqual(told, []);
 });
 test("a dashboard card never asks for pictures", () => {
   const { card, told, fire } = pageCard();

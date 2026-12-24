@@ -38,7 +38,7 @@ PAGE = """<!doctype html>
 <link rel="icon" href="data:,">
 <title>3D Rooms</title>
 @PRELOAD@
-<style>html,body{margin:0;background:#101715;color:#edf2eb;font:14px/1.5 system-ui;overscroll-behavior:none;overflow:hidden}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}three-d-rooms-card{display:block;position:absolute;top:0;left:0;width:100%;height:100vh;height:var(--three-d-rooms-page-height,100dvh)}.status{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}</style>
+<style>html,body{margin:0;background:#101715;color:#edf2eb;font:14px/1.5 system-ui;overscroll-behavior:none;overflow:hidden}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}three-d-rooms-card{display:block;position:absolute;top:0;left:0;width:100%;height:100vh;height:var(--three-d-rooms-page-height,100dvh)}.status{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}.status[hidden]{display:none}</style>
 </head>
 <body data-room-signal="1" data-view="@VIEW@" data-modules="@MODULES@">
 <div class="status" id="status" role="status">Connecting to Home Assistant…</div>

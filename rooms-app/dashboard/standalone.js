@@ -36,6 +36,10 @@ const say = (text) => {
 /** The iOS app keeps the room's last picture, with a loading bar, up until it hears that the room is shown. */
 const tellApp = (state) =>
   globalThis.webkit?.messageHandlers?.room?.postMessage(state);
+const seeThrough = (on) => {
+  for (const part of [document.documentElement, document.body])
+    part.style.background = on ? "transparent" : "";
+};
 async function start() {
   const view = document.body.dataset.view;
   const auth = await getAuth({
@@ -117,12 +121,24 @@ async function start() {
     if (detail.state === "complete") return tellApp({ complete: true });
     // As objects: app builds 11 to 13 read any other word as "failed".
     if (detail.state === "loading") return tellApp({ loading: true });
+    // The icons work already, over the app's picture of the room: it goes
+    // behind this page, which stays see-through until the room is there.
+    if (detail.state === "live") {
+      seeThrough(true);
+      return requestAnimationFrame(() =>
+        requestAnimationFrame(() => tellApp({ live: true })),
+      );
+    }
     if (detail.state === "picture") {
       // Not with the entity pop-up open over the room.
       if (!document.querySelector("dialog[open]")) tellApp({ picture: true });
       return;
     }
-    if (detail.state !== "shown") return tellApp(detail.state);
+    if (detail.state !== "shown") {
+      seeThrough(false);
+      return tellApp(detail.state);
+    }
+    setTimeout(() => seeThrough(false), 320);
     // Two frames later the room, with its shadows, is really on screen.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => tellApp(detail.state)),
@@ -134,6 +150,8 @@ async function start() {
   // way it was left, so that the two match.
   if (globalThis.webkit?.messageHandlers?.room)
     card.setAttribute("keep-camera", "");
+  // Set by the app (build 16 or newer) when it has that picture.
+  if (globalThis.threeDRoomsPicture) card.setAttribute("picture-ready", "");
   // State words as Home Assistant shows them (a door: Open/Closed).
   const language = pageLanguage(localStorage, config, navigator.language);
   let refreshWords = () => {};

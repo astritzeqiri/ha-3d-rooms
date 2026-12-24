@@ -1,3 +1,12 @@
+# 0.64.0 — devices work over the app's picture while the room loads, 2026-12-24
+
+Released as 0.64.0, based on 0.63.0. Together with the app's picture and camera, the card stores where the scene places every control, extra entity and room button, and which are covered (`shared/last-layout.mjs`, `three-d-rooms:last-layout:` in local storage, valid for one screen size). When the app has a picture (`window.threeDRoomsPicture`, set by build 16 or newer) and that layout fits, `_goLive` builds the real icons as soon as the models and states are known; `_scene` then answers from the layout instead of the 3D view. The card emits `three-d-rooms-settled` with `live`, the page turns see-through and tells the app `{ live: true }`, and the app moves its picture behind the page. Floors, rooms, floor plan and the home button wait for the 3D view (`_whenReady`).
+
+- Frontend tests, format check, build, host Python tests, and the native Python tests in the Home Assistant container pass.
+- Browser with the processor slowed 4 times: icons live after about 0.25 s, room shown after about 1.9 s; a tap in between switched the light; all 13 icons were exactly where the live room puts them.
+- iPhone 17 Pro simulator (iOS 26.5) with the code of app build 16: tapping a light, holding one for its controls, and the locked app blocking taps. App build 15 with this version loads as before.
+- Not checked: a real iPhone or iPad, landscape, and HACS download of this version.
+
 # 0.63.0 — the iOS app's room opens as it was left, 2026-12-24
 
 Released as 0.63.0, based on 0.62.1. In the iOS app only (`keep-camera`, set when the app's message handler exists), the card stores the camera under `three-d-rooms:last-camera:` in local storage, always together with a `picture` or `complete` message, so the app's picture and the opening camera belong together. The next load frames the room with it, before a framing saved with Adjust view. Choosing a floor or a room, the floor plan, Adjust view and the home button drop it. A picture is asked for 0.6 s after the camera stops moving (at least 2 s after the previous one). Portrait full-screen pages show the thumbnail with `object-fit: contain`.

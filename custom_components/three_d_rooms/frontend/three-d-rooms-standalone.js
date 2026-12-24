@@ -3366,8 +3366,10 @@ function Ct(e = window) {
 Ct();
 var wt = document.getElementById("status"), Tt = (e) => {
 	wt.hidden = !1, wt.textContent = e;
-}, $ = (e) => globalThis.webkit?.messageHandlers?.room?.postMessage(e);
-async function Et() {
+}, $ = (e) => globalThis.webkit?.messageHandlers?.room?.postMessage(e), Et = (e) => {
+	for (let t of [document.documentElement, document.body]) t.style.background = e ? "transparent" : "";
+};
+async function Dt() {
 	let e = document.body.dataset.view, t = await A({
 		hassUrl: location.origin,
 		...ae(localStorage)
@@ -3410,12 +3412,13 @@ async function Et() {
 	}), d.addEventListener("three-d-rooms-progress", ({ detail: e }) => $({ progress: e.value })), d.addEventListener("three-d-rooms-settled", ({ detail: e }) => {
 		if (e.state === "complete") return $({ complete: !0 });
 		if (e.state === "loading") return $({ loading: !0 });
+		if (e.state === "live") return Et(!0), requestAnimationFrame(() => requestAnimationFrame(() => $({ live: !0 })));
 		if (e.state === "picture") document.querySelector("dialog[open]") || $({ picture: !0 });
 		else {
-			if (e.state !== "shown") return $(e.state);
-			requestAnimationFrame(() => requestAnimationFrame(() => $(e.state)));
+			if (e.state !== "shown") return Et(!1), $(e.state);
+			setTimeout(() => Et(!1), 320), requestAnimationFrame(() => requestAnimationFrame(() => $(e.state)));
 		}
-	}), d.setAttribute("fill-page", ""), globalThis.webkit?.messageHandlers?.room && d.setAttribute("keep-camera", "");
+	}), d.setAttribute("fill-page", ""), globalThis.webkit?.messageHandlers?.room && d.setAttribute("keep-camera", ""), globalThis.threeDRoomsPicture && d.setAttribute("picture-ready", "");
 	let p = vt(localStorage, u, navigator.language), m = () => {}, h = yt(r, l, p, () => m());
 	a = ie({
 		auth: t,
@@ -3440,6 +3443,6 @@ async function Et() {
 		});
 	}), m = a.refresh, r.addEventListener("ready", () => a.setConnected(!0)), r.addEventListener("disconnected", () => a.setConnected(!1)), await s, a.setStates(o), wt.hidden = !0, document.body.append(d);
 }
-Et().catch((e) => {
+Dt().catch((e) => {
 	console.error(e), $("failed"), Tt(e?.message || "Could not connect to Home Assistant. Reload to try again.");
 });

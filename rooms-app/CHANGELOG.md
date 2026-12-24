@@ -1,3 +1,9 @@
+## 0.64.0
+
+- **In the iOS app, lights and other items work while the room is still loading** (app build 16 or newer). The app shows its picture of the room with the live icons on it: tap to switch, hold for the controls, or open the Lights and Shades panels. Choosing a floor or a room meanwhile opens it as soon as the 3D room is ready. The first opening after this update still waits once, while the icons' places are saved.
+- **A quick tap is no longer mistaken for a long press** while the page is busy loading.
+- Dashboards, browsers and older app builds work as before.
+
 ## 0.63.0
 
 - **In the iOS app, a room opens the way you left it.** Turn or zoom the room and it opens at that angle next time, matching the picture the app shows while loading. The home button goes back to the view's framing. Dashboards and browsers still open at the view's framing.
