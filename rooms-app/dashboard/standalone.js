@@ -14,6 +14,7 @@ import {
   defineStateIcon,
   registryIcons,
 } from "./standalone-icons.mjs";
+import { feelPresses, vibrate } from "./haptics.mjs";
 import { openMoreInfo } from "./more-info.mjs";
 import { createEntityIconSource } from "../shared/ha-icons.mjs";
 import {
@@ -40,6 +41,13 @@ const seeThrough = (on) => {
   for (const part of [document.documentElement, document.body])
     part.style.background = on ? "transparent" : "";
 };
+// The room's own buttons and those of the pop-ups, which lie outside the card.
+addEventListener("haptic", ({ detail }) =>
+  globalThis.webkit?.messageHandlers?.room
+    ? tellApp({ haptic: detail })
+    : vibrate(detail),
+);
+feelPresses(document.body);
 async function start() {
   const view = document.body.dataset.view;
   const auth = await getAuth({

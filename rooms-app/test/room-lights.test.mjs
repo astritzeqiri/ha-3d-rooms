@@ -13,6 +13,7 @@ import {
   restoreCommands,
 } from "../shared/room-lights.mjs";
 import { houseModels } from "../shared/house.mjs";
+import { feel, feelPresses } from "../dashboard/haptics.mjs";
 
 const house = {
   id: "h-home",
@@ -203,6 +204,9 @@ function card() {
     PANEL_KINDS,
     snapshotEntities,
     restoreCommands,
+    feel,
+    feelPresses,
+    clearTimeout,
   });
   vm.runInContext(source, context);
   const c = Object.create(Card.prototype);
@@ -481,4 +485,71 @@ test("undo restores each light and shade to how it was", () => {
     ["light", "turn_off", { entity_id: ["light.b"] }],
     ["switch", "turn_on", { entity_id: ["switch.c"] }],
   ]);
+});
+
+/** Switch rooms and collect what Undo was offered for. */
+function offers(c) {
+  const seen = [];
+  c._offerUndo = (text, before) => seen.push([text(), before.length]);
+  c._closeUndo = () => seen.push("closed");
+  c._hass = {
+    states: {
+      "light.spot_1": { state: "on" },
+      "light.spots": { state: "on" },
+      "switch.lamp": { state: "on" },
+      "light.strip": { state: "unavailable" },
+    },
+    callService: async () => {},
+  };
+  return seen;
+}
+
+test("several lights offer Undo; one light does not, and ends an older offer", async () => {
+  const c = card(),
+    seen = offers(c);
+  c._lightStates = new Map([
+    ["k1", { on: true }],
+    ["k2", { on: true }],
+    ["b1", { on: true }],
+    ["b2", { on: false, unavailable: true }],
+  ]);
+  await c._toggleRoomLights("kitchen");
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0][1], 2);
+  assert.match(seen[0][0], /2 lights turned off$/);
+  await c._toggleRoomLights("bedroom");
+  assert.equal(seen.at(-1), "closed");
+  assert.equal(seen.length, 2);
+});
+
+test("Undo sits beside the buttons, shrinks when tight, and goes above when full", () => {
+  const c = card();
+  const place = (firstLeft, widths) => {
+    const rect = (left, top, right, bottom) => ({
+      left,
+      top,
+      right,
+      bottom,
+      width: right - left,
+    });
+    c._container = { getBoundingClientRect: () => rect(0, 0, 440, 956) };
+    c._controls = {
+      getBoundingClientRect: () => rect(8, 878, 432, 922),
+      children: [
+        { getBoundingClientRect: () => rect(firstLeft, 878, 432, 922) },
+      ],
+    };
+    const offer = {
+      style: {},
+      dataset: {},
+      get offsetWidth() {
+        return "small" in this.dataset ? widths[1] : widths[0];
+      },
+    };
+    c._placeUndo(offer);
+    return [offer.style.left, offer.style.bottom, "small" in offer.dataset];
+  };
+  assert.deepEqual(place(200, [90, 44]), ["8px", "34px", false]);
+  assert.deepEqual(place(80, [90, 44]), ["8px", "34px", true]);
+  assert.deepEqual(place(20, [90, 44]), ["8px", "86px", false]);
 });

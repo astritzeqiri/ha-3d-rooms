@@ -1,3 +1,11 @@
+# 0.65.0 — a small Undo and vibrations, 2026-12-24
+
+Released as 0.65.0, based on 0.64.0. `_offerUndo` draws a button in the free part of the bottom bar (`_controlsBounds`, `_placeUndo`: beside the lowest row, icon only when tight, above when full); a single light offers none and ends an older offer. `dashboard/haptics.mjs` dispatches Home Assistant's `haptic` window event (light, medium, failure) for presses in the card and in the full-screen page's pop-ups; the full-screen page forwards it to the app as `{ haptic }`, or uses `navigator.vibrate`.
+
+- Frontend tests, format check, build, host Python tests, and the native Python tests in the Home Assistant container pass.
+- Browser at 440x956, 375x812, 320x640 and 956x440 with iPhone safe areas: Undo covers no button and restores every light; a tap gives one light vibration message, a hold one medium.
+- Not checked: vibrations on a real phone, in the app or in Home Assistant's companion app, and HACS download of this version.
+
 # 0.64.0 — devices work over the app's picture while the room loads, 2026-12-24
 
 Released as 0.64.0, based on 0.63.0. Together with the app's picture and camera, the card stores where the scene places every control, extra entity and room button, and which are covered (`shared/last-layout.mjs`, `three-d-rooms:last-layout:` in local storage, valid for one screen size). When the app has a picture (`window.threeDRoomsPicture`, set by build 16 or newer) and that layout fits, `_goLive` builds the real icons as soon as the models and states are known; `_scene` then answers from the layout instead of the 3D view. The card emits `three-d-rooms-settled` with `live`, the page turns see-through and tells the app `{ live: true }`, and the app moves its picture behind the page. Floors, rooms, floor plan and the home button wait for the 3D view (`_whenReady`).

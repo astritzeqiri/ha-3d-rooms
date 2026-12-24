@@ -549,23 +549,45 @@ async function at(e, t) {
 	}
 	return e.subscribeEvents(() => t(), "three_d_rooms_updated");
 }
+// dashboard/haptics.mjs
+var ot = "button,a[href],input,select,summary,[role=button],[role=slider],[role=switch]";
+function V(e) {
+	try {
+		globalThis.dispatchEvent(new CustomEvent("haptic", { detail: e }));
+	} catch {}
+}
+function st(e, t) {
+	for (let n of e) {
+		if (n === t) return null;
+		if (n.matches?.(ot)) return n;
+	}
+	return null;
+}
+function ct(e) {
+	let t = null;
+	e.addEventListener("pointerdown", (n) => t = st(n.composedPath(), e), !0), e.addEventListener("click", (n) => {
+		if (n.felt) return;
+		let r = st(n.composedPath(), e);
+		!r || n.detail && t !== r || (n.felt = !0, r.ownFeel || V("light"));
+	});
+}
 // dashboard/hold-hint.mjs
-var ot = 150, st = "three-d-rooms:hold-tip", ct = 3;
-function V(e, t, n = globalThis) {
+var lt = 150, ut = "three-d-rooms:hold-tip", dt = 3;
+function H(e, t, n = globalThis) {
 	n.clearTimeout(e._holdRing), e._holdRing = void 0, delete e.dataset.holding, t && (e.style.setProperty("--hold-ms", "350ms"), e._holdRing = n.setTimeout(() => {
 		e.dataset.holding = "true";
-	}, ot));
+	}, lt));
 }
-function lt(e) {
+function ft(e) {
 	try {
-		let t = Number(e?.getItem(st)) || 0;
-		return t >= ct ? !1 : (e.setItem(st, String(t + 1)), !0);
+		let t = Number(e?.getItem(ut)) || 0;
+		return t >= dt ? !1 : (e.setItem(ut, String(t + 1)), !0);
 	} catch {
 		return !1;
 	}
 }
 // shared/spread-icons.mjs
-function ut(e, { gap: t = 6, maxShift: n = 40, iterations: r = 80 } = {}) {
+function pt(e, { gap: t = 6, maxShift: n = 40, iterations: r = 80 } = {}) {
 	let i = e.length, a = e.map((e) => e.x), o = e.map((e) => e.y), s = Array(i).fill(!1);
 	for (let n = 0; n < i; n++) for (let r = n + 1; r < i; r++) Math.hypot(a[n] - a[r], o[n] - o[r]) < e[n].r + e[r].r + t && (s[n] = s[r] = !0);
 	if (!s.some(Boolean)) return e.map(() => ({
@@ -598,36 +620,36 @@ function ut(e, { gap: t = 6, maxShift: n = 40, iterations: r = 80 } = {}) {
 	}));
 }
 // shared/house-summary.mjs
-var dt = /* @__PURE__ */ new Set([
+var mt = /* @__PURE__ */ new Set([
 	"door",
 	"window",
 	"garage",
 	"garage_door",
 	"gate",
 	"opening"
-]), ft = /* @__PURE__ */ new Set([
+]), ht = /* @__PURE__ */ new Set([
 	"open",
 	"opening",
 	"on"
-]), pt = /* @__PURE__ */ new Set([
+]), gt = /* @__PURE__ */ new Set([
 	"unlocked",
 	"open",
 	"opening",
 	"jammed",
 	"unlocking"
-]), mt = {
+]), _t = {
 	cleaning: "cleaning",
 	returning: "going home",
 	error: "needs help"
-}, ht = {
+}, vt = {
 	cool: "Cooling",
 	heat: "Heating",
 	dry: "Drying",
 	fan_only: "Fan on",
 	heat_cool: "Climate on",
 	auto: "Climate on"
-}, H = (e, t, n) => `${e} ${e === 1 ? t : n}`, gt = (e, t) => c(e, t).split(" · ").pop();
-function _t(e, t = {}, n = []) {
+}, U = (e, t, n) => `${e} ${e === 1 ? t : n}`, yt = (e, t) => c(e, t).split(" · ").pop();
+function bt(e, t = {}, n = []) {
 	let r = [], i = new Set(Object.values(e?.bindings || {})), a = n.filter((e) => e?.entity && !i.has(e.entity) && t[e.entity]).filter((e, t, n) => n.findIndex((t) => t.entity === e.entity) === t).map((e) => ({
 		id: `entity:${e.entity}`,
 		type: e.entity.split(".")[0],
@@ -636,30 +658,30 @@ function _t(e, t = {}, n = []) {
 	})), o = [...(e?.controls || []).filter((e) => !e.hidden && e.lightGroupPrimary !== !1), ...a], s = (t) => t.entity || e.bindings?.[t.id], c = (e) => t[s(e)], l = (e) => c(e) && !["unavailable", "unknown"].includes(c(e).state), u = o.filter((e) => e.type === "light" && l(e)), d = u.filter((e) => c(e).state === "on");
 	u.length && r.push({
 		kind: "light",
-		text: d.length ? H(d.length, "light on", "lights on") : "Lights off",
+		text: d.length ? U(d.length, "light on", "lights on") : "Lights off",
 		tone: d.length ? "light" : "",
 		ids: d.map((e) => e.id)
 	});
 	let f = o.filter((e) => {
 		if (!["cover", "binary_sensor"].includes(e.type) || !l(e)) return !1;
 		let t = c(e);
-		return !e.entity && s(e)?.startsWith("binary_sensor.") || dt.has(t.attributes?.device_class);
-	}), p = f.filter((e) => ft.has(c(e).state));
+		return !e.entity && s(e)?.startsWith("binary_sensor.") || mt.has(t.attributes?.device_class);
+	}), p = f.filter((e) => ht.has(c(e).state));
 	f.length && r.push({
 		kind: "opening",
-		text: p.length === 1 ? `${gt(p[0], "Door")} open` : p.length ? H(p.length, "door or window open", "doors & windows open") : "Doors & windows closed",
+		text: p.length === 1 ? `${yt(p[0], "Door")} open` : p.length ? U(p.length, "door or window open", "doors & windows open") : "Doors & windows closed",
 		tone: p.length ? "open" : "",
 		ids: p.map((e) => e.id)
 	});
-	let m = o.filter((e) => e.type === "lock" && l(e)), h = m.filter((e) => pt.has(c(e).state));
+	let m = o.filter((e) => e.type === "lock" && l(e)), h = m.filter((e) => gt.has(c(e).state));
 	m.length && r.push({
 		kind: "lock",
-		text: h.length ? h.length === 1 ? `${gt(h[0], "Lock")} ${c(h[0]).state === "jammed" ? "jammed" : "unlocked"}` : H(h.length, "lock open", "locks open") : "Locked",
+		text: h.length ? h.length === 1 ? `${yt(h[0], "Lock")} ${c(h[0]).state === "jammed" ? "jammed" : "unlocked"}` : U(h.length, "lock open", "locks open") : "Locked",
 		tone: h.length ? "unlocked" : "locked",
 		ids: (h.length ? h : m).map((e) => e.id)
 	});
 	for (let e of o.filter((e) => e.type === "vacuum" && l(e))) {
-		let t = mt[c(e).state];
+		let t = _t[c(e).state];
 		t && r.push({
 			kind: "vacuum",
 			text: `Vacuum ${t}`,
@@ -667,20 +689,20 @@ function _t(e, t = {}, n = []) {
 			ids: [e.id]
 		});
 	}
-	let g = o.filter((e) => e.type === "climate" && l(e) && ht[c(e).state]);
+	let g = o.filter((e) => e.type === "climate" && l(e) && vt[c(e).state]);
 	return g.length && r.push({
 		kind: "climate",
-		text: g.length === 1 ? ht[c(g[0]).state] : H(g.length, "climate device on", "climate devices on"),
+		text: g.length === 1 ? vt[c(g[0]).state] : U(g.length, "climate device on", "climate devices on"),
 		tone: g.length === 1 ? c(g[0]).state : "auto",
 		ids: g.map((e) => e.id)
 	}), r;
 }
 // shared/device-camera.mjs
-var vt = "three-d-rooms:device-camera:", yt = "three-d-rooms:last-camera:";
-function bt({ card: e, view: t, plan: n = !1, aspect: r = 1, last: i = !1 }) {
-	return !e || !t ? null : `${i ? yt : vt}${e}:${t}:${n ? "plan" : "3d"}:${r < 1 ? "portrait" : "landscape"}`;
+var xt = "three-d-rooms:device-camera:", St = "three-d-rooms:last-camera:";
+function Ct({ card: e, view: t, plan: n = !1, aspect: r = 1, last: i = !1 }) {
+	return !e || !t ? null : `${i ? St : xt}${e}:${t}:${n ? "plan" : "3d"}:${r < 1 ? "portrait" : "landscape"}`;
 }
-function U(e, t) {
+function W(e, t) {
 	if (t) try {
 		let n = e?.getItem(t);
 		return n ? g(JSON.parse(n)) : void 0;
@@ -688,7 +710,7 @@ function U(e, t) {
 		return;
 	}
 }
-function W(e, t, n) {
+function G(e, t, n) {
 	if (!t || !e) return !1;
 	try {
 		return n ? e.setItem(t, JSON.stringify(g(n))) : e.removeItem(t), !0;
@@ -697,19 +719,19 @@ function W(e, t, n) {
 	}
 }
 // shared/last-layout.mjs
-var xt = "three-d-rooms:last-layout:", G = (e) => e && xt + e, K = (e) => Math.round(e * 10) / 10, St = (e) => e && Number.isFinite(e.x) && Number.isFinite(e.y) ? [
-	K(e.x),
-	K(e.y),
+var wt = "three-d-rooms:last-layout:", K = (e) => e && wt + e, q = (e) => Math.round(e * 10) / 10, Tt = (e) => e && Number.isFinite(e.x) && Number.isFinite(e.y) ? [
+	q(e.x),
+	q(e.y),
 	+!!e.visible
 ] : null;
-function Ct(e, { width: t, height: n, moved: r, ...i }) {
+function Et(e, { width: t, height: n, moved: r, ...i }) {
 	let a = {}, o = {};
 	for (let { id: t, offset: n } of i.controls) {
-		let r = St(e.fixtureScreenPosition(t, n));
+		let r = Tt(e.fixtureScreenPosition(t, n));
 		r && (a[t] = r);
 	}
 	for (let t of i.positions) {
-		let n = St(e.screenPoint(t));
+		let n = Tt(e.screenPoint(t));
 		n && (o[JSON.stringify(t)] = n);
 	}
 	return {
@@ -722,36 +744,36 @@ function Ct(e, { width: t, height: n, moved: r, ...i }) {
 		rooms: e.roomBoxes ? [...e.roomBoxes.keys()] : null,
 		tags: (e.roomFrontPoints?.(i.rooms || {}) || []).map(({ room: e, x: t, y: n, visible: r, exposure: i, manual: a }) => ({
 			room: e,
-			x: K(t),
-			y: K(n),
+			x: q(t),
+			y: q(n),
 			visible: r,
 			exposure: i,
 			manual: a
 		}))
 	};
 }
-function wt(e, t, n) {
+function Dt(e, t, n) {
 	if (!t || !e) return !1;
 	try {
 		if (!n) throw Error("No layout.");
-		return e.setItem(G(t), JSON.stringify(n)), !0;
+		return e.setItem(K(t), JSON.stringify(n)), !0;
 	} catch {
 		try {
-			e.removeItem(G(t));
+			e.removeItem(K(t));
 		} catch {}
 		return !1;
 	}
 }
-function Tt(e, t, n, r) {
+function Ot(e, t, n, r) {
 	if (!t) return null;
 	try {
-		let i = JSON.parse(e?.getItem(G(t)));
+		let i = JSON.parse(e?.getItem(K(t)));
 		return i?.points && i.custom && Array.isArray(i.covered) && Array.isArray(i.tags) && i.width === n && i.height === r ? i : null;
 	} catch {
 		return null;
 	}
 }
-function Et(e) {
+function kt(e) {
 	let t = (e) => e && {
 		x: e[0],
 		y: e[1],
@@ -767,7 +789,7 @@ function Et(e) {
 	};
 }
 // shared/upload.mjs
-function Dt(e, { method: t = "POST", file: n, headers: r = {}, onProgress: i = () => {}, onUploaded: a = () => {}, createXHR: o = () => new XMLHttpRequest() }) {
+function At(e, { method: t = "POST", file: n, headers: r = {}, onProgress: i = () => {}, onUploaded: a = () => {}, createXHR: o = () => new XMLHttpRequest() }) {
 	return new Promise((s, c) => {
 		let l = o();
 		l.open(t, e);
@@ -784,13 +806,13 @@ function Dt(e, { method: t = "POST", file: n, headers: r = {}, onProgress: i = (
 		}, l.send(n);
 	});
 }
-async function Ot(e, t, n) {
+async function jt(e, t, n) {
 	if (!(t === "/api/three_d_rooms/models" && n.method === "POST" || /^\/api\/three_d_rooms\/models\/[a-z0-9_-]+$/.test(t) && n.method === "PUT" || /^\/api\/three_d_rooms\/houses\/[a-z0-9_-]+$/.test(t) && ["POST", "PUT"].includes(n.method) || /^\/api\/three_d_rooms\/models\/[a-z0-9_-]+\/optimized\/(full|phone)$/.test(t) && n.method === "PUT")) throw Error("Unknown model upload.");
 	let r = t.includes("/optimized/"), i = n.headers?.["X-Rooms-Source-Revision"];
 	if (r && !/^[a-f0-9]{24}$/.test(i || "")) throw Error("Optimized scenes must name the upload they came from.");
 	let a = n.headers?.["X-Rooms-Matches"];
 	if (a !== void 0 && !/^[A-Za-z0-9_-]{1,6000}$/.test(a)) throw Error("Too many room and device choices to send at once.");
-	return e.auth.expired && await e.auth.refreshAccessToken(), Dt(t, {
+	return e.auth.expired && await e.auth.refreshAccessToken(), At(t, {
 		...n,
 		headers: {
 			...n.headers?.["X-Rooms-Revision"] ? { "X-Rooms-Revision": n.headers["X-Rooms-Revision"] } : {},
@@ -802,23 +824,23 @@ async function Ot(e, t, n) {
 	});
 }
 // shared/entity-icon.mjs
-function kt(e) {
+function Mt(e) {
 	let t = e.querySelector?.("svg");
 	if (t) return t;
 	for (let t of e.querySelectorAll?.("*") || []) if (t.shadowRoot) {
-		let e = kt(t.shadowRoot);
+		let e = Mt(t.shadowRoot);
 		if (e) return e;
 	}
 	return null;
 }
-async function At(e, t, n, { frames: r = 120 } = {}) {
+async function Nt(e, t, n, { frames: r = 120 } = {}) {
 	let i = e.ownerDocument;
 	if (!i.defaultView.customElements.get("ha-state-icon")) return null;
 	let a = i.createElement("ha-state-icon");
 	a.hass = t, a.stateObj = n, a.setAttribute("aria-hidden", "true"), a.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:24px;height:24px", e.append(a);
 	try {
 		for (let e = 0; e < r; e++) {
-			let e = a.shadowRoot && kt(a.shadowRoot), t = e && [...e.querySelectorAll("path")];
+			let e = a.shadowRoot && Mt(a.shadowRoot), t = e && [...e.querySelectorAll("path")];
 			if (t?.length) return {
 				viewBox: e.getAttribute("viewBox") || "0 0 24 24",
 				paths: t.map((e) => ({
@@ -836,7 +858,7 @@ async function At(e, t, n, { frames: r = 120 } = {}) {
 	}
 }
 // dashboard/preview.js
-function jt(e, t, n) {
+function Pt(e, t, n) {
 	let r = document.createElement("dialog");
 	r.setAttribute("aria-labelledby", "dashboard-preview-title"), r.innerHTML = "<style>\n    dialog.dashboard-preview{box-sizing:border-box;width:min(960px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--divider-color,#777);border-radius:12px;background:var(--primary-background-color,#fafafa);color:var(--primary-text-color,#212121);font:14px/1.5 system-ui}\n    .dashboard-preview::backdrop{background:#0009}\n    .preview-toolbar{position:sticky;top:0;z-index:2;background:var(--primary-background-color,#fafafa);display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:16px;border-bottom:1px solid var(--divider-color,#777)}\n    .preview-toolbar h2{font-size:18px;margin:0;flex:1;min-width:160px}\n    .preview-actions{display:flex;align-items:center;gap:12px;margin-left:auto}\n    .preview-widths{display:flex;padding:3px;border:1px solid var(--divider-color,#ddd);border-radius:8px;background:var(--secondary-background-color,#eee)}\n    .preview-toolbar button{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:44px;padding:8px 12px;border:0;border-radius:5px;color:var(--secondary-text-color,#555);background:transparent;font:500 14px/20px system-ui;cursor:pointer;white-space:nowrap}\n    .preview-widths button[aria-pressed=\"true\"]{color:var(--primary-text-color,#212121);background:var(--card-background-color,#fff);box-shadow:0 1px 3px #0002}\n    .preview-toolbar button:hover{color:var(--primary-text-color,#212121);background:var(--card-background-color,#fff)}\n    .preview-toolbar .preview-close{width:44px;padding:10px;border-radius:50%}\n    .preview-toolbar svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}\n    @media(max-width:480px){.preview-toolbar{gap:8px;padding:12px}.preview-toolbar h2{flex-basis:100%}.preview-actions{width:100%;justify-content:space-between}.preview-widths{flex:1}.preview-widths button{flex:1}}\n    .preview-toolbar :focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}\n    .preview-note{margin:0;padding:12px 16px;color:var(--secondary-text-color,#555)}\n    .preview-dashboard{padding:16px;background:var(--lovelace-background,var(--primary-background-color,#fafafa))}\n    .preview-card{width:100%;max-width:560px;margin:auto}\n    .preview-card[data-width=\"phone\"]{max-width:360px}\n    @media(max-width:600px){dialog.dashboard-preview{width:100vw;max-width:100vw;max-height:100dvh;margin:auto 0;border-radius:0;overflow:auto;overscroll-behavior:contain}.preview-toolbar{gap:8px;padding:12px}.preview-toolbar h2{font-size:16px}.preview-note{font-size:13px;padding:12px}.preview-dashboard{padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}}\n  </style><div class=\"preview-toolbar\"><h2 id=\"dashboard-preview-title\">Dashboard preview</h2><div class=\"preview-actions\"><div class=\"preview-widths\" role=\"group\" aria-label=\"Preview card width\"><button type=\"button\" data-width=\"desktop\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 21h8M12 16v5\"/></svg>Desktop</button><button type=\"button\" data-width=\"phone\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\"/><path d=\"M11 18h2\"/></svg>Phone</button></div><button class=\"preview-close\" type=\"button\" aria-label=\"Close preview\" title=\"Close preview\" autofocus><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"/></svg></button></div></div><p class=\"preview-note\">Your current changes, without saving. Device controls are live. The final card width depends on your dashboard layout.</p><div class=\"preview-dashboard\"><div class=\"preview-card\"></div></div>", r.className = "dashboard-preview";
 	let i = document.createElement("three-d-rooms-card");
@@ -867,7 +889,7 @@ function jt(e, t, n) {
 	};
 }
 // shared/dashboard-cards.mjs
-function Mt(e, t, n) {
+function Ft(e, t, n) {
 	let r = structuredClone(e), i = r?.views?.[t];
 	if (!i) throw Error("That dashboard view no longer exists.");
 	if (i.strategy) throw Error("That view is generated automatically; choose another.");
@@ -876,7 +898,7 @@ function Mt(e, t, n) {
 		cards: [n]
 	})) : (i.cards ||= [], i.cards.push(n)), r;
 }
-function Nt(e) {
+function It(e) {
 	return !e || e.strategy || !Array.isArray(e.views) ? [] : e.views.map((e, t) => ({
 		index: t,
 		title: e.title || e.path || `View ${t + 1}`,
@@ -884,7 +906,7 @@ function Nt(e) {
 		editable: !e.strategy
 	})).filter((e) => e.editable);
 }
-async function Pt(e) {
+async function Lt(e) {
 	let t = [{
 		url_path: null,
 		title: "Overview"
@@ -899,7 +921,7 @@ async function Pt(e) {
 		} catch {
 			continue;
 		}
-		let i = Nt(t);
+		let i = It(t);
 		i.length && n.push({
 			url_path: r.url_path,
 			title: r.title || r.url_path || "Dashboard",
@@ -908,7 +930,7 @@ async function Pt(e) {
 	}
 	return n;
 }
-async function Ft(e, t, n, r) {
+async function Rt(e, t, n, r) {
 	let i = t ? { url_path: t } : {}, a = await e.callWS({
 		type: "lovelace/config",
 		...i
@@ -916,11 +938,11 @@ async function Ft(e, t, n, r) {
 	await e.callWS({
 		type: "lovelace/config/save",
 		...i,
-		config: Mt(a, n, r)
+		config: Ft(a, n, r)
 	});
 }
 // dashboard/panel.js
-var It = class extends HTMLElement {
+var zt = class extends HTMLElement {
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = "<style>:host{display:block;height:100%;min-height:100vh}iframe{display:block;width:100%;height:100vh;border:0}</style><iframe title=\"3D Rooms model library\"></iframe>", this._frame = this.shadowRoot.querySelector("iframe"), this._frame.addEventListener("load", () => this._applyTheme()), this._iconCache = /* @__PURE__ */ new Map(), this._ready = (e) => {
 			if (e.source !== this._frame.contentWindow || e.origin !== location.origin || e.data?.type !== "three-d-rooms-ready") return;
@@ -934,7 +956,7 @@ var It = class extends HTMLElement {
 				},
 				preview: async (e) => {
 					this._preview?.close();
-					let t = jt(this.shadowRoot, e, this._hass);
+					let t = Pt(this.shadowRoot, e, this._hass);
 					this._preview = t, await t.closed, this._preview === t && (this._preview = null);
 				},
 				navigate: (e) => {
@@ -949,8 +971,8 @@ var It = class extends HTMLElement {
 					for (let [n, r] of R(e)) t.searchParams.set(n, r);
 					history.replaceState(history.state, "", t);
 				},
-				dashboards: () => Pt(this._hass),
-				addCard: (e, t, n) => Ft(this._hass, e, t, n),
+				dashboards: () => Lt(this._hass),
+				addCard: (e, t, n) => Rt(this._hass, e, t, n),
 				states: () => Object.values(this._hass?.states || {}),
 				request: (e, t = {}) => this._hass.callWS({
 					type: "three_d_rooms/request",
@@ -958,7 +980,7 @@ var It = class extends HTMLElement {
 					data: t
 				}),
 				asset: (e, t) => this._hass.fetchWithAuth(e, t),
-				upload: (e, t) => Ot(this._hass, e, t),
+				upload: (e, t) => jt(this._hass, e, t),
 				scene: (e, t = "full") => j(this._hass, e, t),
 				entityIcon: (e) => {
 					let t = JSON.stringify([
@@ -967,7 +989,7 @@ var It = class extends HTMLElement {
 						e.attributes?.icon,
 						e.attributes?.device_class
 					]);
-					return this._iconCache.has(t) || (this._iconCache.set(t, At(this.shadowRoot, this._hass, e)), this._iconCache.size > 32 && this._iconCache.delete(this._iconCache.keys().next().value)), this._iconCache.get(t);
+					return this._iconCache.has(t) || (this._iconCache.set(t, Nt(this.shadowRoot, this._hass, e)), this._iconCache.size > 32 && this._iconCache.delete(this._iconCache.keys().next().value)), this._iconCache.get(t);
 				},
 				subscribeModels: (e) => this._hass.connection.subscribeEvents(e, "three_d_rooms_updated"),
 				subscribe: (e) => (this._listener = e, this._publish(), () => {
@@ -1002,9 +1024,9 @@ var It = class extends HTMLElement {
 		this._preview?.close(), window.removeEventListener("message", this._ready), this._listener = null;
 	}
 };
-customElements.get("three-d-rooms-panel") || customElements.define("three-d-rooms-panel", It);
+customElements.get("three-d-rooms-panel") || customElements.define("three-d-rooms-panel", zt);
 // shared/house-floors.mjs
-function q(e, t) {
+function J(e, t) {
 	if (!t?.houseView || !Array.isArray(e)) return [];
 	let n = e.filter((e) => e?.houseView && e.houseId === t.houseId);
 	return n.length < 2 ? [] : n.map((e) => ({
@@ -1013,11 +1035,11 @@ function q(e, t) {
 		label: e.houseFloor?.name || "Whole house"
 	})).sort((e, t) => e.floorId === null ? -1 : +(t.floorId === null));
 }
-function Lt(e, t, n) {
-	return !n || n === t?.id ? t : q(e, t).some((e) => e.id === n) && e.find((e) => e.id === n) || t;
+function Bt(e, t, n) {
+	return !n || n === t?.id ? t : J(e, t).some((e) => e.id === n) && e.find((e) => e.id === n) || t;
 }
-function Rt(e, t, n = !0) {
-	let r = n ? q(e, t) : [];
+function Vt(e, t, n = !0) {
+	let r = n ? J(e, t) : [];
 	if (!r.length) return {
 		model: t,
 		floors: [],
@@ -1031,7 +1053,7 @@ function Rt(e, t, n = !0) {
 	};
 }
 // dashboard/editor.js
-var zt = {
+var Ht = {
 	model: "Room",
 	title: "Title",
 	show_title: "Show title",
@@ -1041,14 +1063,14 @@ var zt = {
 	zoom: "Zoom",
 	height: "Height",
 	interactive: "Camera movement"
-}, Bt = {
+}, Ut = {
 	show_title: !0,
 	height: 500,
 	view: "front",
 	heading: 0,
 	tilt: 28,
 	zoom: 1
-}, Vt = class extends HTMLElement {
+}, Wt = class extends HTMLElement {
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>
       :host{display:block;container-type:inline-size;color:var(--primary-text-color);font:14px/1.5 var(--paper-font-body1_-_font-family,system-ui)}
@@ -1118,7 +1140,7 @@ var zt = {
 			let i = document.createElement("div");
 			i.className = "override-controls", i.id = `override-controls-${e}`, i.hidden = !0;
 			let a = document.createElement("button");
-			a.type = "button", a.id = `reset-field-${e}`, a.className = "reset-field", a.innerHTML = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 10a8 8 0 1 1 1 8M4 4v6h6\"/></svg><span>Reset</span>", a.title = "Use saved view value", a.hidden = !0, a.setAttribute("aria-label", `Reset ${zt[e]} to saved view`), a.addEventListener("click", () => this._resetField(e)), i.append(a), r.append(n, i);
+			a.type = "button", a.id = `reset-field-${e}`, a.className = "reset-field", a.innerHTML = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 10a8 8 0 1 1 1 8M4 4v6h6\"/></svg><span>Reset</span>", a.title = "Use saved view value", a.hidden = !0, a.setAttribute("aria-label", `Reset ${Ht[e]} to saved view`), a.addEventListener("click", () => this._resetField(e)), i.append(a), r.append(n, i);
 		}
 		this._field("height-mode").onchange = () => {
 			this._field("height-mode").disabled || this._emit({
@@ -1237,19 +1259,19 @@ var zt = {
 			let t = !!this._config.saved_view, r = Object.hasOwn(this._config, e);
 			this._field(`reset-field-${e}`).hidden = !t || !r || !n || this._config[e] === n[e], this._field(`override-controls-${e}`).hidden = this._field(`reset-field-${e}`).hidden, this._field(e).disabled = !1;
 		}
-		for (let t of Object.keys(Bt).concat([
+		for (let t of Object.keys(Ut).concat([
 			"model",
 			"title",
 			"interactive"
 		])) {
-			let n = this._field(t), r = e.camera, i = t === "zoom" ? r?.referenceZoom : r?.[t], a = e[t] ?? i ?? (t === "tilt" && e.view === "floor" ? 0 : Bt[t]) ?? "";
+			let n = this._field(t), r = e.camera, i = t === "zoom" ? r?.referenceZoom : r?.[t], a = e[t] ?? i ?? (t === "tilt" && e.view === "floor" ? 0 : Ut[t]) ?? "";
 			t === "interactive" || t === "show_title" ? n.checked = !!a : n.value = a;
 		}
 		this._field("height-mode").value = e.height === "auto" ? "auto" : "fixed", this._field("height-mode").disabled = this._field("height").disabled, this._field("height").hidden = e.height === "auto";
 		let r = e.model, i = this._field("model");
 		r && ![...i.options].some((e) => e.value === r) && (i.add(new Option(`${r} (not in room library)`, r)), i.value = r);
 		let a = this._models?.find((e) => e.id === r);
-		this._field("floor-selector-setting").hidden = !q(this._models, a).length, this._field("room-focus-setting").hidden = !a?.houseView, this._field("room_focus").checked = this._config.room_focus !== !1, this._field("floor_selector").checked = this._config.floor_selector !== !1, this._field("camera_controls").checked = this._config.camera_controls !== !1, this._field("floor_plan_button").checked = this._config.floor_plan_button !== !1, this._field("floor-plan-button-setting").hidden = (e.view || "front") === "floor", this._field("light_panel").checked = this._config.light_panel !== !1, this._field("edit_button").checked = this._config.edit_button !== !1, this._field("shade_panel").checked = this._config.shade_panel !== !1, this._field("summary").checked = this._config.summary !== !1, this._field("spread_icons").checked = this._config.spread_icons !== !1;
+		this._field("floor-selector-setting").hidden = !J(this._models, a).length, this._field("room-focus-setting").hidden = !a?.houseView, this._field("room_focus").checked = this._config.room_focus !== !1, this._field("floor_selector").checked = this._config.floor_selector !== !1, this._field("camera_controls").checked = this._config.camera_controls !== !1, this._field("floor_plan_button").checked = this._config.floor_plan_button !== !1, this._field("floor-plan-button-setting").hidden = (e.view || "front") === "floor", this._field("light_panel").checked = this._config.light_panel !== !1, this._field("edit_button").checked = this._config.edit_button !== !1, this._field("shade_panel").checked = this._config.shade_panel !== !1, this._field("summary").checked = this._config.summary !== !1, this._field("spread_icons").checked = this._config.spread_icons !== !1;
 		let o = e.background || "spotlight";
 		this._field("background").value = o, this._field("background-image-setting").hidden = o !== "image", this._field("background_image").value = e.background_image || "", this._field("background_image").setCustomValidity(!e.background_image || N(e.background_image) ? "" : "Use an address starting with /, http:// or https://"), this._field("background_shadow").checked = P({
 			...e,
@@ -1377,27 +1399,27 @@ var zt = {
 		}));
 	}
 };
-customElements.get("three-d-rooms-editor") || customElements.define("three-d-rooms-editor", Vt);
+customElements.get("three-d-rooms-editor") || customElements.define("three-d-rooms-editor", Wt);
 // shared/ws-requests.mjs
-var Ht = (e) => ({
+var Gt = (e) => ({
 	type: "three_d_rooms/request",
 	operation: "components",
 	data: {
 		id: e,
 		include_thumbnails: !0
 	}
-}), Ut = () => ({
+}), Kt = () => ({
 	type: "three_d_rooms/request",
 	operation: "models"
 });
 // dashboard/transport.mjs
-async function Wt(e, t, n, r = fetch) {
+async function qt(e, t, n, r = fetch) {
 	if (!t.preview_url && !t.addon) return {
 		preview: !1,
 		async load({ onProgress: n, onModel: r, fresh: i = !1 } = {}) {
-			let a = await e.callWS(Ut()), o = a.find((e) => e.id === t.model);
+			let a = await e.callWS(Kt()), o = a.find((e) => e.id === t.model);
 			if (!o) throw Error("Model not found. Upload it in the 3D Rooms sidebar first.");
-			let c = p(t.quality), { model: l, floors: u, views: d } = Rt(a, o, t.floor_selector !== !1);
+			let c = p(t.quality), { model: l, floors: u, views: d } = Vt(a, o, t.floor_selector !== !1);
 			if (r?.({
 				model: l,
 				configured: o,
@@ -1499,7 +1521,7 @@ async function Wt(e, t, n, r = fetch) {
 			if (!e.ok) throw Error("Could not read models. Open the 3D Rooms add-on and try again.");
 			let n = await e.json(), a = n.find((e) => e.id === t.model);
 			if (!a) throw Error("Model not found. Upload it in the 3D Rooms add-on first.");
-			let { model: o, floors: s, views: c } = Rt(n, a, t.floor_selector !== !1);
+			let { model: o, floors: s, views: c } = Vt(n, a, t.floor_selector !== !1);
 			return o.members ? {
 				model: o,
 				configured: a,
@@ -1520,7 +1542,7 @@ async function Wt(e, t, n, r = fetch) {
 	};
 }
 // shared/room-lights.mjs
-var J = {
+var Y = {
 	light: {
 		entity: /^(light|switch)\.[a-z0-9_]+$/,
 		isOn: (e) => !!e.on,
@@ -1538,8 +1560,8 @@ var J = {
 		}
 	}
 };
-function Gt(e, n = "light", r = () => !1) {
-	let { entity: i } = J[n], a = (e) => n === "light" ? e.type === "light" : e.type === "cover" && e.motion !== "none" && r(e), o = /* @__PURE__ */ new Map(), s = new Set((e?.controls || []).filter((e) => e.hidden && a(e)).map((t) => e.bindings?.[t.id]).filter(Boolean));
+function Jt(e, n = "light", r = () => !1) {
+	let { entity: i } = Y[n], a = (e) => n === "light" ? e.type === "light" : e.type === "cover" && e.motion !== "none" && r(e), o = /* @__PURE__ */ new Map(), s = new Set((e?.controls || []).filter((e) => e.hidden && a(e)).map((t) => e.bindings?.[t.id]).filter(Boolean));
 	for (let r of e?.controls || []) {
 		if (!a(r) || r.hidden || r.lightGroupPrimary === !1) continue;
 		let c = r.sourceModel || e.id, l = t(r.roomTitle || e.title || "Room");
@@ -1562,9 +1584,9 @@ function Gt(e, n = "light", r = () => !1) {
 	}
 	return [...o.values()];
 }
-var Y = (e) => Gt(e, "light");
-function X(e, t) {
-	let { isOn: n } = J[e.kind || "light"], r = 0, i = 0;
+var X = (e) => Jt(e, "light");
+function Z(e, t) {
+	let { isOn: n } = Y[e.kind || "light"], r = 0, i = 0;
 	for (let a of e.lights) {
 		let e = t.get(a.id);
 		e && !e.unavailable && (i++, n(e) && r++);
@@ -1575,8 +1597,8 @@ function X(e, t) {
 		total: e.lights.length
 	};
 }
-function Kt(e, t, n = {}) {
-	let { services: r } = J[e.kind || "light"], i = X(e, t).on === 0, a = i ? r.on : r.off, o = /* @__PURE__ */ new Map();
+function Yt(e, t, n = {}) {
+	let { services: r } = Y[e.kind || "light"], i = Z(e, t).on === 0, a = i ? r.on : r.off, o = /* @__PURE__ */ new Map();
 	for (let t of e.entities) {
 		let e = n[t];
 		if (!e || ["unavailable", "unknown"].includes(e.state)) continue;
@@ -1592,7 +1614,7 @@ function Kt(e, t, n = {}) {
 		])
 	};
 }
-function Z(e) {
+function Q(e) {
 	return {
 		id: "",
 		kind: e[0]?.kind || "light",
@@ -1601,7 +1623,7 @@ function Z(e) {
 		entities: [...new Set(e.flatMap((e) => e.entities))]
 	};
 }
-function Q(e, t = {}) {
+function Xt(e, t = {}) {
 	return e.map((e) => {
 		let n = t[e];
 		if (!n || ["unavailable", "unknown"].includes(n.state)) return null;
@@ -1613,7 +1635,7 @@ function Q(e, t = {}) {
 		};
 	}).filter(Boolean);
 }
-function qt(e) {
+function Zt(e) {
 	let t = /* @__PURE__ */ new Map(), n = [];
 	for (let { entityId: r, state: i, position: a } of e) {
 		let e = r.split(".")[0];
@@ -1648,24 +1670,24 @@ function qt(e) {
 	return n;
 }
 // dashboard/card.js
-var Jt = "M12,2C14.65,2 17.19,3.06 19.07,4.93L17.65,6.35C16.15,4.85 14.12,4 12,4C9.88,4 7.84,4.84 6.35,6.35L4.93,4.93C6.81,3.06 9.35,2 12,2M3.66,6.5L5.11,7.94C4.39,9.17 4,10.57 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,10.57 19.61,9.17 18.88,7.94L20.34,6.5C21.42,8.12 22,10.04 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12C2,10.04 2.58,8.12 3.66,6.5M12,6A6,6 0 0,1 18,12C18,13.59 17.37,15.12 16.24,16.24L14.83,14.83C14.08,15.58 13.06,16 12,16C10.94,16 9.92,15.58 9.17,14.83L7.76,16.24C6.63,15.12 6,13.59 6,12A6,6 0 0,1 12,6M12,8A1,1 0 0,0 11,9A1,1 0 0,0 12,10A1,1 0 0,0 13,9A1,1 0 0,0 12,8Z";
-function Yt(e, t) {
-	return `<svg viewBox="0 0 24 24">${t ? C(t) || "" : e.type === "climate" ? it : e.type === "lock" ? rt : `<path d="${e.type === "vacuum" ? Jt : e.type === "button" ? "m8 4 12 8-12 8Z" : e.type === "number" ? "M3 7h18v3H3zm2 3h2v11H5zm12 0h2v11h-2z" : e.type === "light" ? "M9 21h6v-1H9v1Zm3-19a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2Zm2.85 11.1-.85.6V16h-4v-2.3l-.85-.6a5 5 0 1 1 5.7 0Z" : "M3 3h18v2H3zm1 4h16v2H4zm0 4h16v2H4zm0 4h16v2H4zm7 4h2v3h-2z"}"/>`}</svg>`;
+var Qt = "M12,2C14.65,2 17.19,3.06 19.07,4.93L17.65,6.35C16.15,4.85 14.12,4 12,4C9.88,4 7.84,4.84 6.35,6.35L4.93,4.93C6.81,3.06 9.35,2 12,2M3.66,6.5L5.11,7.94C4.39,9.17 4,10.57 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,10.57 19.61,9.17 18.88,7.94L20.34,6.5C21.42,8.12 22,10.04 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12C2,10.04 2.58,8.12 3.66,6.5M12,6A6,6 0 0,1 18,12C18,13.59 17.37,15.12 16.24,16.24L14.83,14.83C14.08,15.58 13.06,16 12,16C10.94,16 9.92,15.58 9.17,14.83L7.76,16.24C6.63,15.12 6,13.59 6,12A6,6 0 0,1 12,6M12,8A1,1 0 0,0 11,9A1,1 0 0,0 12,10A1,1 0 0,0 13,9A1,1 0 0,0 12,8Z";
+function $t(e, t) {
+	return `<svg viewBox="0 0 24 24">${t ? C(t) || "" : e.type === "climate" ? it : e.type === "lock" ? rt : `<path d="${e.type === "vacuum" ? Qt : e.type === "button" ? "m8 4 12 8-12 8Z" : e.type === "number" ? "M3 7h18v3H3zm2 3h2v11H5zm12 0h2v11h-2z" : e.type === "light" ? "M9 21h6v-1H9v1Zm3-19a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2Zm2.85 11.1-.85.6V16h-4v-2.3l-.85-.6a5 5 0 1 1 5.7 0Z" : "M3 3h18v2H3zm1 4h16v2H4zm0 4h16v2H4zm0 4h16v2H4zm7 4h2v3h-2z"}"/>`}</svg>`;
 }
-var Xt = /* @__PURE__ */ new Set([
+var en = 6e3, tn = /* @__PURE__ */ new Set([
 	"shade",
 	"blind",
 	"curtain",
 	"shutter",
 	"awning"
-]), Zt, Qt = () => Zt ||= import("./three-d-rooms-scene-CVJUIq3L.js").catch((e) => {
-	throw Zt = void 0, e;
-}), $t = {
+]), nn, rn = () => nn ||= import("./three-d-rooms-scene-CVJUIq3L.js").catch((e) => {
+	throw nn = void 0, e;
+}), an = {
 	light: "mdi:lightbulb",
 	opening: "mdi:door-open",
 	lock: "mdi:lock",
 	climate: "mdi:air-conditioner"
-}, en = (e) => e.kind === "vacuum" ? `<path d="${Jt}"/>` : C(e.kind === "lock" && e.tone === "unlocked" ? "mdi:lock-open-variant" : $t[e.kind]), $ = {
+}, on = (e) => e.kind === "vacuum" ? `<path d="${Qt}"/>` : C(e.kind === "lock" && e.tone === "unlocked" ? "mdi:lock-open-variant" : an[e.kind]), $ = {
 	auto: {
 		label: "Auto",
 		hint: "follow the sun",
@@ -1681,10 +1703,10 @@ var Xt = /* @__PURE__ */ new Set([
 		hint: "always night",
 		icon: "<path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z\"/>"
 	}
-}, tn = (e, t = 1) => {
+}, sn = (e, t = 1) => {
 	let n = Object.keys($);
 	return n[(n.indexOf(e) + t + n.length) % n.length];
-}, nn = class extends HTMLElement {
+}, cn = class extends HTMLElement {
 	static getConfigElement() {
 		return document.createElement("three-d-rooms-editor");
 	}
@@ -1696,7 +1718,7 @@ var Xt = /* @__PURE__ */ new Set([
 		};
 	}
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>:host{display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}.switching{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;cursor:progress;background:color-mix(in srgb,var(--card-background-color,#101715) 40%,transparent);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}.switching-pill{display:inline-flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:10px 18px 10px 14px;border-radius:999px;color:var(--primary-text-color,#edf2eb);background:color-mix(in srgb,var(--card-background-color,#101715) 90%,transparent);box-shadow:0 2px 8px #0006;font:500 14px/1.3 system-ui}.switching-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spinner{flex-shrink:0;width:18px;height:18px;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--primary-text-color,#edf2eb) 25%,transparent);border-top-color:var(--primary-color,#aacaab);border-radius:50%;will-change:transform;animation:switch-spin .8s linear infinite}@keyframes switch-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}}ha-card{container:card-root/inline-size;display:block;position:relative;overflow:hidden;background:var(--ha-card-background,var(--card-background-color,#101715));border-radius:var(--ha-card-border-radius,12px)}header{padding:16px 20px 0;font:500 18px system-ui;color:var(--primary-text-color,#edf2eb)}.scene{position:relative;isolation:isolate;width:100%;height:500px;container:card-scene/inline-size}.scene canvas{display:block;width:100%;height:100%}${Be}.message{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:16px;color:var(--primary-text-color,#edf2eb);font:14px/1.5 system-ui;background:var(--card-background-color,#101715);z-index:1}.loading-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .3s ease-out}:host([over-picture]) ha-card,:host([over-picture]) .scene{background:transparent;opacity:1}:host([over-picture]) :is(.backdrop,.scene>canvas,.loading-preview){opacity:0;pointer-events:none;transition:none}:host([over-picture]) .message:has(button[hidden]){display:none}.updating{position:absolute;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:1;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 18px;border-radius:16px;color:#fff;background:#2a333fcc;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font:500 13px/18px system-ui;pointer-events:none;transition:opacity .15s}.scene:has(.undo-toast,.fixture-feedback) .updating{opacity:0}.updating progress{appearance:none;-webkit-appearance:none;width:200px;height:4px;border:0;border-radius:2px;overflow:hidden;background:#ffffff2e}.updating progress::-webkit-progress-bar{background:transparent}.updating progress::-webkit-progress-value{background:#36d4c2;border-radius:2px;transition:width .2s}:host([over-picture="leaving"]) :is(.backdrop,.scene>canvas){opacity:1;transition:opacity .25s ease-out}@media (orientation:portrait){:host([fill-page]) .loading-preview{object-fit:contain;-webkit-mask:linear-gradient(transparent 35%,#000 40%,#000 60%,transparent 65%);mask:linear-gradient(transparent 35%,#000 40%,#000 60%,transparent 65%)}}.loading-preview.fading{opacity:0}.message.over-preview{background:color-mix(in srgb,var(--card-background-color,#101715) 45%,transparent);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px)}.message.over-preview>span{padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--card-background-color,#101715) 80%,transparent)}@media(prefers-reduced-motion:reduce){.loading-preview{transition:none}}:host([fill-page]) .message:has(progress:not([hidden])){justify-content:flex-end;gap:8px;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));backdrop-filter:none;-webkit-backdrop-filter:none}:host([fill-page]) .message.over-preview:has(progress:not([hidden])){background:transparent}.message progress{appearance:none;-webkit-appearance:none;width:min(220px,70%);height:4px;border:0;border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 18%,transparent);color:var(--primary-color,#aacaab)}.message progress::-webkit-progress-bar{background:transparent}.message progress::-webkit-progress-value{background:var(--primary-color,#aacaab);border-radius:2px;transition:width .2s}.message progress::-moz-progress-bar{background:var(--primary-color,#aacaab);border-radius:2px}button{font:inherit;min-height:44px;padding:10px 18px;border:1px solid var(--divider-color,#536258);border-radius:8px;background:transparent;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--primary-color,#aacaab)}.fixture-access{position:absolute;inset:0;pointer-events:none}.fixture-access button{position:absolute;box-sizing:border-box;width:var(--marker-size,32px);height:var(--marker-size,32px);min-height:var(--marker-size,32px);padding:6px;border-radius:50%;background:var(--card-background-color,#202923);color:var(--primary-text-color,#edf2eb);border-color:color-mix(in srgb,var(--primary-text-color,#edf2eb) 45%,transparent);pointer-events:auto;touch-action:none;box-shadow:0 2px 8px #0006}.fixture-access button::before{content:"";position:absolute;inset:-6px;border-radius:50%}.fixture-access button[aria-pressed="true"]{color:#ffd66b;border-color:#ffd66b}.fixture-access button[aria-disabled="true"]{opacity:.55}.fixture-access button svg{width:18px;height:18px;fill:currentColor}.fixture-feedback{position:absolute;bottom:12px;left:12px;right:12px;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923);padding:8px;border-radius:8px;pointer-events:none}.fixture-access ha-state-icon{display:block;width:18px;height:18px;--mdc-icon-size:18px;color:inherit}.fixture-access button[data-active="true"]{color:var(--primary-text-color,#edf2eb);border-color:var(--state-active-color,#ffd66b);background:color-mix(in srgb,var(--state-active-color,#ffd66b) 18%,var(--card-background-color,#202923))}.fixture-access button[data-unavailable="true"]{opacity:.65;color:var(--disabled-text-color,#9aa29e);border-style:dashed}.fixture-access button[data-colored="true"]{border-color:var(--custom-color);color:var(--custom-color)}.fixture-access button[data-colored="true"] .fixture-state{border-color:var(--custom-color)}.fixture-access button[data-display="chip"],.fixture-access button[data-display="value"]{display:inline-flex;align-items:center;gap:6px;width:auto;min-width:0;max-width:220px;height:auto;min-height:var(--marker-size,32px);padding:3px 12px 3px 6px;border-radius:999px;white-space:nowrap}.fixture-access button[data-display="value"]{padding:3px 12px}.fixture-access button[data-display="chip"]::before,.fixture-access button[data-display="value"]::before{border-radius:999px;inset:-4px}.fixture-access .custom-text{display:flex;flex-direction:column;align-items:flex-start;min-width:0;text-align:left;line-height:1.15}.fixture-access button[data-display="value"] .custom-text{align-items:center;text-align:center}.fixture-access .custom-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;font:500 10px/1.2 system-ui;color:var(--secondary-text-color,#b9c2bc)}.fixture-access .custom-text .fixture-state{position:static;transform:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0;min-width:0;border:0;background:none;color:inherit;font:600 clamp(11px,calc(var(--marker-size,32px) * .42),17px)/1.2 system-ui}.fixture-access button[data-colored="true"] .custom-text .fixture-state{color:var(--custom-color)}.fixture-access button[data-display="chip"] ha-state-icon{color:var(--custom-color,inherit)}.fixture-state{position:absolute;top:calc(var(--marker-size,32px) - 6px);left:50%;transform:translateX(-50%);padding:1px 4px;min-width:20px;white-space:nowrap;border:1px solid var(--divider-color,#536258);border-radius:6px;background:var(--card-background-color,#202923);color:var(--primary-text-color,#edf2eb);font:600 10px/14px system-ui;pointer-events:none}.fixture-access button[data-moving="true"] .fixture-state{color:var(--primary-color,#aacaab)}dialog{box-sizing:border-box;width:min(360px,calc(100vw - 32px));border:1px solid var(--divider-color,#536258);border-radius:var(--ha-dialog-border-radius,16px);padding:24px;background:var(--ha-card-background,var(--card-background-color,#202923));color:var(--primary-text-color,#edf2eb);font:14px system-ui;box-shadow:0 12px 40px #0005}dialog::backdrop{background:var(--mdc-dialog-scrim-color,#0008)}dialog h2{font-size:20px;margin:0 0 8px}dialog p{color:var(--secondary-text-color,#aebbb2);line-height:1.5}dialog label{display:grid;gap:8px;margin:18px 0}dialog .confirm{background:var(--primary-color,#aacaab);color:var(--text-primary-color,#101715);border-color:var(--primary-color,#aacaab)}dialog input{width:100%;min-height:32px;box-sizing:border-box}dialog .close{margin-top:12px}.daylight-switch{position:absolute;top:12px;right:12px;z-index:1;box-sizing:border-box;display:inline-flex;height:44px;padding:3px;color:var(--primary-text-color,#edf2eb);background-color:var(--card-background-color,#202923);border:1px solid var(--divider-color,#536258);border-radius:8px;box-shadow:0 2px 8px #0006}.daylight-switch button{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:36px;min-height:0;padding:0;border:0;border-radius:6px;color:inherit;transition:color .2s}.daylight-switch button[aria-checked="true"]{color:var(--text-primary-color,#101715)}.daylight-switch button:focus-visible{outline:2px solid var(--primary-color,#aacaab);outline-offset:1px}.daylight-switch svg{width:20px;height:20px}.daylight-thumb{position:absolute;top:3px;left:3px;width:40px;height:36px;border-radius:6px;background:var(--primary-color,#aacaab);transition:transform .22s cubic-bezier(.3,.7,.3,1)}.daylight-switch[data-mode="day"] .daylight-thumb{transform:translateX(40px)}.daylight-switch[data-mode="night"] .daylight-thumb{transform:translateX(80px)}@media(prefers-reduced-motion:reduce){.daylight-thumb,.daylight-switch button{transition:none}}[hidden]{display:none!important}.card-top{display:none;align-items:center;gap:12px;min-width:0;box-sizing:border-box}.card-top:has(header:not([hidden])),.card-top:has(.daylight-switch:not([hidden])){display:flex;padding:12px 16px}.card-top header{padding:0;flex:1;min-width:0;overflow-wrap:anywhere;font-size:16px;line-height:1.4}.card-top .daylight-switch{position:relative;top:auto;right:auto;flex-shrink:0;margin-left:auto;box-shadow:none}.card-top.card-top:has(header[hidden]){position:absolute;top:12px;right:12px;z-index:1;padding:0}.fixture-access button{min-width:var(--marker-size,32px);min-height:var(--marker-size,32px);width:var(--marker-size,32px);height:var(--marker-size,32px)}.fixture-access button::before{inset:min(-4px,calc((var(--marker-size,32px) - 46px)/2))}.fixture-state{top:calc(var(--marker-size,32px) - 6px);font-size:11px;line-height:16px}.fixture-tray{display:flex;flex-direction:column;gap:8px;padding:12px}.fixture-tray:empty{display:none}.fixture-tray button{display:flex;align-items:center;gap:12px;min-height:44px;text-align:left;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923)}.fixture-tray ha-state-icon{width:var(--marker-size,32px);height:var(--marker-size,32px);--mdc-icon-size:var(--marker-size,32px)}.fixture-tray ha-state-icon svg{width:100%;height:100%;fill:currentColor}.fixture-tray .fixture-state{position:static;transform:none;margin-left:auto;font:inherit;white-space:nowrap}.fixture-name{flex:1}.fixture-tray button[data-unavailable="true"]{opacity:.65}.fixture-tray button[data-active="true"] ha-state-icon{color:var(--state-active-color,#ffd66b)}.fixture-access button{display:grid;place-items:center;padding:0;--marker-glyph-size:clamp(12px,calc(var(--marker-size,32px) - 14px),24px)}.fixture-access ha-state-icon{width:var(--marker-glyph-size);height:var(--marker-glyph-size);--mdc-icon-size:var(--marker-glyph-size)}.fixture-access button svg{display:block;width:var(--marker-glyph-size);height:var(--marker-glyph-size)}.fixture-access .fixture-state{top:calc(var(--marker-size,32px) - 2px);font-size:clamp(9px,calc(var(--marker-size,32px) - 15px),11px);line-height:14px}.fixture-access ha-state-icon,.fixture-tray ha-state-icon{display:flex;align-items:center;justify-content:center;line-height:0;font-size:0;flex-shrink:0}.fixture-ac-icon{display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:0}.fixture-access .fixture-ac-icon{width:var(--marker-glyph-size);height:var(--marker-glyph-size)}.fixture-tray .fixture-ac-icon{width:var(--marker-size,32px);height:var(--marker-size,32px)}.fixture-ac-icon svg{display:block;width:100%;height:100%;fill:currentColor}.fixture-tray button[data-active="true"] .fixture-ac-icon{color:var(--state-active-color,#ffd66b)}.card-controls{position:absolute;right:12px;bottom:max(12px,env(safe-area-inset-bottom));left:12px;z-index:2;display:flex;flex-direction:row-reverse;flex-wrap:wrap-reverse;align-items:center;gap:8px;pointer-events:none}.card-controls>*{pointer-events:auto;flex-shrink:0}.card-controls>button{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:44px;padding:10px;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923);box-shadow:0 2px 8px #0006}.card-controls>button svg{width:22px;height:22px}.model-refresh:disabled{opacity:.5;cursor:wait}.camera-move[aria-pressed="true"],.camera-floor-plan[aria-pressed="true"]{color:var(--text-primary-color,#101715);background:var(--primary-color,#aacaab);border-color:var(--primary-color,#aacaab)}.floor-switch{display:flex;gap:2px;box-sizing:border-box;height:44px;max-width:100%;padding:3px;overflow-x:auto;scrollbar-width:none;background:var(--card-background-color,#202923);border:1px solid var(--divider-color,#536258);border-radius:8px;box-shadow:0 2px 8px #0006}.floor-switch button{flex-shrink:0;height:36px;min-height:0;min-width:44px;padding:0 12px;border:0;border-radius:6px;font:500 14px system-ui;white-space:nowrap;color:var(--primary-text-color,#edf2eb)}.floor-switch button:hover{background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 10%,transparent)}.floor-switch button[aria-pressed="true"]{background:var(--primary-color,#aacaab);color:var(--text-primary-color,#101715)}.floor-switch button:focus-visible{outline:2px solid var(--primary-color,#aacaab);outline-offset:-2px}.panel-toggles{position:absolute;top:12px;left:12px;z-index:3;display:flex;gap:8px}[data-tone="locked"]{--tone:var(--state-lock-locked-color,#43a047)}[data-tone="unlocked"]{--tone:var(--state-lock-unlocked-color,#e5533d)}[data-tone="jammed"]{--tone:var(--state-lock-jammed-color,#e5533d)}[data-tone="moving"]{--tone:var(--state-lock-locking-color,#ff9800)}[data-tone="light"]{--tone:var(--state-light-active-color,#ffc107);--tone-ink:#1c1c1c}[data-tone="open"]{--tone:var(--state-cover-active-color,#9c27b0)}[data-tone="cool"]{--tone:var(--state-climate-cool-color,#2196f3)}[data-tone="heat"]{--tone:var(--state-climate-heat-color,#ff5722)}[data-tone="dry"]{--tone:var(--state-climate-dry-color,#ff9800)}[data-tone="fan_only"]{--tone:var(--state-climate-fan_only-color,#00bcd4)}[data-tone="auto"]{--tone:var(--state-climate-auto-color,#4caf50)}[data-tone="cleaning"]{--tone:var(--state-vacuum-active-color,#009688)}.fixture-access button[data-tone]{color:var(--tone-ink,#fff);border-color:var(--tone);background:var(--tone)}.fixture-tray button[data-tone] ha-state-icon,.fixture-tray button[data-tone] .fixture-ac-icon{color:var(--tone)}.fixture-tray button[data-tone] .fixture-state{color:var(--tone);border-color:var(--tone)}.light-panel-toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;width:auto;height:44px;min-height:44px;padding:0 14px 0 11px;font:500 14px system-ui;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923);box-shadow:0 2px 8px #0006}.light-panel-toggle svg{flex-shrink:0;width:20px;height:20px}.light-panel-toggle[aria-expanded="true"]{color:var(--text-primary-color,#101715);background:var(--primary-color,#aacaab);border-color:var(--primary-color,#aacaab)}.light-panel{position:absolute;top:64px;left:12px;bottom:68px;z-index:3;display:flex;flex-direction:column;box-sizing:border-box;width:min(300px,calc(100% - 24px));max-height:calc(100% - 132px);height:fit-content;overflow:hidden;color:var(--primary-text-color,#edf2eb);background:var(--ha-card-background,var(--card-background-color,#202923));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--divider-color,#536258);border-radius:12px;box-shadow:0 4px 16px #0008;font:14px/1.4 system-ui}.light-panel>h2{display:flex;align-items:center;gap:8px;margin:0;padding:10px 8px 10px 14px;font:600 15px system-ui;border-bottom:1px solid var(--divider-color,#536258)}.light-panel>h2>span:first-child{flex:1}.light-panel>h2 .light-room-count{font-weight:400}.light-panel>h2 [role="switch"]{margin-right:2px}.light-panel .panel-close{min-height:36px;width:36px;padding:0;border:0;font-size:20px;line-height:1}.light-rooms{overflow-y:auto;overscroll-behavior:contain;padding:4px 0}.light-room+.light-room{border-top:1px solid color-mix(in srgb,var(--divider-color,#536258) 60%,transparent)}.light-room-head,.light-row{display:flex;align-items:center;gap:6px;padding:0 10px 0 4px}.light-room-head>button:first-child,.light-row>button:first-child{display:flex;flex:1;align-items:center;gap:8px;min-width:0;min-height:44px;padding:4px 6px;border:0;border-radius:8px;text-align:left}.light-room-head>button:first-child:hover,.light-row>button:first-child:hover{background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 8%,transparent)}.light-room-title{flex:1;min-width:0;font-weight:600;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.3}.light-room-count{flex-shrink:0;color:var(--secondary-text-color,#aebbb2);font-size:12px}.light-chevron{flex-shrink:0;width:16px;transition:transform .15s}.light-room-head>button[aria-expanded="true"] .light-chevron{transform:rotate(90deg)}.light-list{margin:0 0 6px;padding:0;list-style:none}.light-row{padding-left:22px}.light-row>button:first-child{min-height:40px}.light-row ha-state-icon,.light-row .light-glyph{display:flex;flex-shrink:0;width:20px;height:20px;--mdc-icon-size:20px;color:var(--secondary-text-color,#aebbb2)}.light-row .light-glyph svg{width:100%;height:100%;fill:currentColor}.light-row[data-on="true"] ha-state-icon,.light-row[data-on="true"] .light-glyph{color:var(--state-active-color,#ffd66b)}.light-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.light-row[data-unavailable="true"] .light-name{color:var(--disabled-text-color,#9aa29e)}.light-panel button[role="switch"]{position:relative;flex-shrink:0;width:40px;min-height:24px;height:24px;padding:0;border-radius:12px;background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 35%,transparent);border:0}.light-panel button[role="switch"]::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0006;transition:left .15s}.light-panel button[role="switch"][aria-checked="true"]{background:var(--state-active-color,#ffd66b)}.light-panel[data-kind="shade"] button[role="switch"][aria-checked="true"]{background:var(--state-cover-active-color,#9c27b0)}.light-panel[data-kind="shade"] .light-row[data-on="true"] ha-state-icon{color:var(--state-cover-active-color,#9c27b0)}.light-row{flex-wrap:wrap}.light-position{flex-shrink:0;margin-left:auto;padding-left:8px;color:var(--secondary-text-color,#aebbb2);font-size:12px}.light-dim{flex-basis:100%;box-sizing:border-box;width:auto;height:28px;margin:-4px 0 6px 34px;accent-color:var(--state-active-color,#ffd66b);cursor:pointer}.light-panel button[role="switch"][aria-checked="true"]::after{left:19px}.light-panel button[role="switch"]:disabled{opacity:.4;cursor:default}.light-panel button[role="switch"][aria-busy="true"]{opacity:.7;cursor:progress}.fixture-access button[data-highlight="true"]{outline:3px solid var(--primary-color,#aacaab);outline-offset:2px;z-index:1}.fixture-access .room-group{position:absolute;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;width:auto;min-width:0;height:34px;min-height:34px;padding:0 6px 0 10px;border-radius:17px;background:var(--card-background-color,#202923);color:var(--primary-text-color,#edf2eb);border:1px solid var(--divider-color,#536258);font:600 13px/1 system-ui;white-space:nowrap;transform:translate(-50%,-50%);box-shadow:0 2px 8px #0006;z-index:2}.fixture-access .room-group::before{content:"";position:absolute;inset:-5px;border-radius:22px}.fixture-access .room-group .group-count{display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 14%,transparent);font-size:12px}.fixture-access .room-group[data-active="true"] .group-count{background:var(--state-light-active-color,#ffc107);color:#1c1c1c}.fixture-access .room-group[data-highlight="true"]{outline:3px solid var(--primary-color,#aacaab);outline-offset:2px}.room-tags{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}.room-tags .room-tag{position:absolute;display:inline-flex;align-items:center;gap:calc(var(--room-tag-size,30px)*.2);box-sizing:border-box;height:var(--room-tag-size,30px);min-height:var(--room-tag-size,30px);padding:0 calc(var(--room-tag-size,30px)*.37) 0 calc(var(--room-tag-size,30px)*.27);border-radius:calc(var(--room-tag-size,30px)/2);transform:translate(-50%,6px);white-space:nowrap;pointer-events:auto;color:var(--primary-text-color,#edf2eb);background:color-mix(in srgb,var(--card-background-color,#202923) 92%,transparent);border:1px solid var(--divider-color,#536258);box-shadow:0 2px 8px #0006;font:500 calc(var(--room-tag-size,30px)*.4)/1 system-ui}.room-tags .room-tag::before{content:"";position:absolute;inset:-8px -4px}.room-tags .room-tag svg{width:calc(var(--room-tag-size,30px)*.47);height:calc(var(--room-tag-size,30px)*.47);flex-shrink:0;opacity:.8}.room-tags .room-tag[data-manual="true"]{transform:translate(-50%,-50%)}.room-tags .room-tag .room-tag-count{display:grid;place-items:center;min-width:calc(var(--room-tag-size,30px)*.6);height:calc(var(--room-tag-size,30px)*.6);padding:0 calc(var(--room-tag-size,30px)*.17);box-sizing:border-box;border-radius:calc(var(--room-tag-size,30px)*.3);background:var(--state-light-active-color,#ffc107);color:#1c1c1c;font-size:calc(var(--room-tag-size,30px)*.37);font-weight:600}.room-tags .room-tag:hover{background:var(--card-background-color,#202923);border-color:var(--primary-color,#aacaab)}.room-nav{position:absolute;top:12px;left:50%;z-index:3;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px}.room-nav .room-step{display:grid;place-items:center;flex-shrink:0;box-sizing:border-box;width:44px;height:44px;min-height:44px;padding:0;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923);box-shadow:0 2px 8px #0006}.room-nav .room-step svg{width:22px;height:22px}.room-back{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;height:44px;min-height:44px;flex:0 0 auto;width:clamp(150px,calc(100cqw - 404px),260px);justify-content:center;padding:0 16px 0 10px;white-space:nowrap;color:var(--text-primary-color,#101715);background:var(--primary-color,#aacaab);border-color:var(--primary-color,#aacaab);box-shadow:0 2px 8px #0006;font:600 14px/1 system-ui}.room-back svg{width:20px;height:20px;flex-shrink:0}.room-back>span:not(.room-back-name){flex-shrink:0}.room-back .room-back-name{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:400;opacity:.85;padding-left:8px;border-left:1px solid color-mix(in srgb,currentColor 35%,transparent)}.room-back .room-back-name:empty{display:none}@container card-root (max-width:520px){.card-controls{right:8px;left:8px;bottom:max(8px,env(safe-area-inset-bottom));gap:6px}.card-controls>button{width:44px;height:44px;min-height:44px;padding:10px;position:relative;background:color-mix(in srgb,var(--card-background-color,#202923) 88%,transparent);box-shadow:0 1px 4px #0004;border-color:color-mix(in srgb,var(--divider-color,#536258) 60%,transparent)}.card-controls>button::before,.light-panel-toggle::before{content:"";position:absolute;inset:-5px}.card-controls>button svg,.light-panel-toggle svg{width:20px;height:20px;opacity:.85}.panel-toggles{top:8px;left:8px;gap:6px}.floor-switch{height:44px;padding:3px;background:color-mix(in srgb,var(--card-background-color,#202923) 88%,transparent);box-shadow:0 1px 4px #0004;border-color:color-mix(in srgb,var(--divider-color,#536258) 60%,transparent)}.floor-switch button{height:36px;min-width:44px;padding:0 12px;font:500 14px system-ui}.card-top.card-top:has(header[hidden]){top:8px;right:8px}.daylight-switch{height:44px;padding:3px;background:color-mix(in srgb,var(--card-background-color,#202923) 88%,transparent);box-shadow:0 1px 4px #0004;border-color:color-mix(in srgb,var(--divider-color,#536258) 60%,transparent)}.daylight-switch button{width:40px;height:36px}.daylight-switch svg{width:20px;height:20px}.daylight-thumb{top:3px;left:3px;width:40px;height:36px}.daylight-switch[data-mode="day"] .daylight-thumb{transform:translateX(40px)}.daylight-switch[data-mode="night"] .daylight-thumb{transform:translateX(80px)}.light-panel{top:60px;left:8px;bottom:62px;width:min(300px,calc(100% - 16px));max-height:calc(100% - 122px)}.room-nav{top:60px;gap:6px}.room-nav .room-step{width:44px;height:44px;min-height:44px;position:relative;background:color-mix(in srgb,var(--card-background-color,#202923) 88%,transparent);box-shadow:0 1px 4px #0004;border-color:color-mix(in srgb,var(--divider-color,#536258) 60%,transparent)}.room-nav .room-step::before{content:"";position:absolute;inset:-5px}.room-nav .room-step svg{width:22px;height:22px}.room-back{height:44px;min-height:44px;width:clamp(130px,calc(100cqw - 132px),200px);padding:0 12px 0 8px;font:600 12px/1 system-ui;box-shadow:0 1px 4px #0004}.room-back svg{width:16px;height:16px}}.reload-menu{position:absolute;bottom:calc(100% + 8px);z-index:4;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;width:min(250px,calc(100vw - 32px));padding:6px;color:var(--primary-text-color,#edf2eb);background:var(--ha-card-background,var(--card-background-color,#202923));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--divider-color,#536258);border-radius:12px;box-shadow:0 4px 16px #0008;pointer-events:auto}.reload-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border:0;border-radius:8px;text-align:left;color:inherit;font:500 15px/1.25 system-ui}.reload-menu button:hover{background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 8%,transparent)}.reload-menu button:disabled{opacity:.5;cursor:wait}.reload-menu svg{flex-shrink:0;width:22px;height:22px}.reload-menu small{display:block;margin-top:2px;color:var(--secondary-text-color,#aebbb2);font:400 12px/1.3 system-ui}.model-refresh[aria-expanded="true"]{color:var(--text-primary-color,#101715);background:var(--primary-color,#aacaab);border-color:var(--primary-color,#aacaab)}.undo-toast{position:absolute;left:50%;bottom:72px;z-index:6;transform:translateX(-50%);display:flex;align-items:center;gap:4px;box-sizing:border-box;max-width:calc(100% - 24px);padding:4px 4px 4px 16px;border-radius:10px;color:var(--card-background-color,#fff);background:var(--primary-text-color,#212121);box-shadow:0 4px 16px #0006;font:500 14px/1.3 system-ui;animation:undo-in .2s cubic-bezier(.2,.7,.2,1)}.undo-toast span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.undo-toast button{flex-shrink:0;min-height:40px;padding:0 14px;border:0;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}.undo-toast button:hover{background:color-mix(in srgb,currentColor 12%,transparent)}@keyframes undo-in{from{opacity:0;transform:translate(-50%,8px)}}@media(prefers-reduced-motion:reduce){.undo-toast{animation:none}}.fixture-access button{--activity:var(--info-color,#039be5)}.marker-activity,.marker-activity-tip{display:none}.fixture-access button[data-activity="true"]{border-color:var(--activity);animation:activity-ring 1.8s ease-out infinite}@keyframes activity-ring{0%{box-shadow:0 2px 8px #0006,0 0 0 0 color-mix(in srgb,var(--activity) 70%,transparent)}100%{box-shadow:0 2px 8px #0006,0 0 0 12px transparent}}.fixture-access button[data-activity="true"] .marker-activity{position:absolute;top:-6px;left:calc(100% - 12px);display:flex;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;min-width:18px;height:18px;padding:0 3px;border-radius:9px;background:var(--activity);color:#fff;box-shadow:0 0 0 2px var(--card-background-color,#202923);font:700 10px/1 system-ui;pointer-events:none}.marker-activity ha-state-icon{display:flex;width:12px;height:12px;--mdc-icon-size:12px;--marker-glyph-size:12px;color:#fff}@media(hover:hover){.fixture-access button[data-activity="true"]:hover .marker-activity-tip,.fixture-access button[data-activity="true"]:focus-visible .marker-activity-tip{position:absolute;bottom:calc(100% + 10px);left:50%;z-index:3;display:flex;flex-direction:column;gap:4px;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:240px;padding:7px 10px;border-radius:8px;background:var(--card-background-color,#202923);border:1px solid var(--divider-color,#536258);box-shadow:0 4px 12px #0007;color:var(--primary-text-color,#edf2eb);font:500 12px/1.3 system-ui;text-align:left;white-space:nowrap;pointer-events:none}}.marker-activity-tip span{display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis}.marker-activity-tip span::before{content:"";flex-shrink:0;width:6px;height:6px;border-radius:50%;background:var(--activity);animation:activity-pulse 1.6s ease-in-out infinite}@keyframes activity-pulse{0%,100%{opacity:1}50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.fixture-access button[data-activity="true"],.marker-activity-tip span::before{animation:none!important}}.fixture-access button[data-holding="true"]::after{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--primary-color,#aacaab) calc(var(--hold,0)*1turn),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));animation:hold-fill var(--hold-ms,350ms) linear forwards}@property --hold{syntax:"<number>";inherits:false;initial-value:0}@keyframes hold-fill{to{--hold:1}}.undo-toast[data-tip] span{white-space:normal}.undo-tip{display:block;margin-top:2px;font:400 12px/1.3 system-ui;opacity:.75}@media(prefers-reduced-motion:reduce){.fixture-access button[data-holding="true"]::after{animation:none;--hold:1}}.icon-leaders{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.icon-leaders line{stroke:var(--primary-text-color,#edf2eb);stroke-opacity:.8;stroke-width:1.5}.icon-leaders circle{fill:var(--primary-text-color,#edf2eb);stroke:#0009;stroke-width:1}.house-summary{position:absolute;top:12px;left:50%;z-index:3;transform:translateX(-50%);display:flex;align-items:center;gap:2px;box-sizing:border-box;max-width:calc(100% - 24px);height:44px;padding:3px;overflow-x:auto;scrollbar-width:none;border-radius:22px;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923);border:1px solid var(--divider-color,#536258);box-shadow:0 2px 8px #0006}.house-summary::-webkit-scrollbar{display:none}.house-summary button{display:inline-flex;flex-shrink:0;align-items:center;gap:6px;height:36px;min-height:0;padding:0 12px 0 10px;border:0;border-radius:18px;font:500 13px/1 system-ui;white-space:nowrap;color:inherit}.house-summary button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}.house-summary svg{flex-shrink:0;width:18px;height:18px;fill:currentColor;opacity:.7}.house-summary button[data-tone] svg{fill:var(--tone);opacity:1}.house-summary[data-below]{left:12px;right:12px;transform:none;max-width:none;width:fit-content;margin:0 auto;height:auto;flex-wrap:wrap;justify-content:center;border-radius:16px}@container card-root (max-width:520px){.house-summary[data-below]{left:8px;right:8px}.house-summary button{height:30px;padding:0 9px 0 7px;font-size:12.5px;gap:5px}.house-summary svg{width:16px;height:16px}}:host([adjusting]) .fixture-access,:host([adjusting]) .room-tags,:host([adjusting]) .house-summary,:host([adjusting]) .panel-toggles,:host([adjusting]) .card-controls,:host([adjusting]) .room-nav,:host([adjusting]) .daylight-switch,:host([adjusting]) .light-panel{display:none!important}:host([adjusting]) .scene{outline:2px solid var(--primary-color,#aacaab);outline-offset:-2px}.adjust-bar{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));z-index:6;transform:translateX(-50%);display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:min(560px,calc(100% - 24px));padding:12px;border-radius:14px;color:var(--primary-text-color,#edf2eb);background:var(--ha-card-background,var(--card-background-color,#202923));border:1px solid var(--divider-color,#536258);box-shadow:0 4px 16px #0008;font:14px/1.35 system-ui}.adjust-bar p{display:flex;flex-direction:column;gap:2px;margin:0;text-align:center}.adjust-bar p span{color:var(--secondary-text-color,#aebbb2);font-size:13px}.adjust-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.adjust-actions button{flex:1 1 auto;min-height:44px;padding:0 14px;font:500 14px system-ui;white-space:nowrap}.adjust-actions .primary{color:var(--text-primary-color,#101715);background:var(--primary-color,#aacaab);border-color:var(--primary-color,#aacaab)}.notice-toast{padding:12px 16px}</style><ha-card><div class="card-top"><header hidden></header><div class="daylight-switch" role="radiogroup" aria-label="Time of day" hidden></div></div><div class="scene"><div class="backdrop" aria-hidden="true"></div><div class="message" role="status"><span>Connecting to 3D Rooms…</span><progress max="1" aria-label="Loading progress" hidden></progress><button hidden>Retry</button></div></div></ha-card>`, this._container = this.shadowRoot.querySelector(".scene"), this._message = this.shadowRoot.querySelector(".message"), this._daylightSwitch = this.shadowRoot.querySelector(".daylight-switch");
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>:host{display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}.switching{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;cursor:progress;background:color-mix(in srgb,var(--card-background-color,#101715) 40%,transparent);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}.switching-pill{display:inline-flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:10px 18px 10px 14px;border-radius:999px;color:var(--primary-text-color,#edf2eb);background:color-mix(in srgb,var(--card-background-color,#101715) 90%,transparent);box-shadow:0 2px 8px #0006;font:500 14px/1.3 system-ui}.switching-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spinner{flex-shrink:0;width:18px;height:18px;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--primary-text-color,#edf2eb) 25%,transparent);border-top-color:var(--primary-color,#aacaab);border-radius:50%;will-change:transform;animation:switch-spin .8s linear infinite}@keyframes switch-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}}ha-card{container:card-root/inline-size;display:block;position:relative;overflow:hidden;background:var(--ha-card-background,var(--card-background-color,#101715));border-radius:var(--ha-card-border-radius,12px)}header{padding:16px 20px 0;font:500 18px system-ui;color:var(--primary-text-color,#edf2eb)}.scene{position:relative;isolation:isolate;width:100%;height:500px;container:card-scene/inline-size}.scene canvas{display:block;width:100%;height:100%}${Be}.message{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:16px;color:var(--primary-text-color,#edf2eb);font:14px/1.5 system-ui;background:var(--card-background-color,#101715);z-index:1}.loading-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .3s ease-out}:host([over-picture]) ha-card,:host([over-picture]) .scene{background:transparent;opacity:1}:host([over-picture]) :is(.backdrop,.scene>canvas,.loading-preview){opacity:0;pointer-events:none;transition:none}:host([over-picture]) .message:has(button[hidden]){display:none}.updating{position:absolute;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:1;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 18px;border-radius:16px;color:#fff;background:#2a333fcc;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font:500 13px/18px system-ui;pointer-events:none;transition:opacity .15s}.scene:has(.notice-toast,.fixture-feedback) .updating{opacity:0}.updating progress{appearance:none;-webkit-appearance:none;width:200px;height:4px;border:0;border-radius:2px;overflow:hidden;background:#ffffff2e}.updating progress::-webkit-progress-bar{background:transparent}.updating progress::-webkit-progress-value{background:#36d4c2;border-radius:2px;transition:width .2s}:host([over-picture="leaving"]) :is(.backdrop,.scene>canvas){opacity:1;transition:opacity .25s ease-out}@media (orientation:portrait){:host([fill-page]) .loading-preview{object-fit:contain;-webkit-mask:linear-gradient(transparent 35%,#000 40%,#000 60%,transparent 65%);mask:linear-gradient(transparent 35%,#000 40%,#000 60%,transparent 65%)}}.loading-preview.fading{opacity:0}.message.over-preview{background:color-mix(in srgb,var(--card-background-color,#101715) 45%,transparent);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px)}.message.over-preview>span{padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--card-background-color,#101715) 80%,transparent)}@media(prefers-reduced-motion:reduce){.loading-preview{transition:none}}:host([fill-page]) .message:has(progress:not([hidden])){justify-content:flex-end;gap:8px;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));backdrop-filter:none;-webkit-backdrop-filter:none}:host([fill-page]) .message.over-preview:has(progress:not([hidden])){background:transparent}.message progress{appearance:none;-webkit-appearance:none;width:min(220px,70%);height:4px;border:0;border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 18%,transparent);color:var(--primary-color,#aacaab)}.message progress::-webkit-progress-bar{background:transparent}.message progress::-webkit-progress-value{background:var(--primary-color,#aacaab);border-radius:2px;transition:width .2s}.message progress::-moz-progress-bar{background:var(--primary-color,#aacaab);border-radius:2px}button{font:inherit;min-height:44px;padding:10px 18px;border:1px solid var(--divider-color,#536258);border-radius:8px;background:transparent;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--primary-color,#aacaab)}.fixture-access{position:absolute;inset:0;pointer-events:none}.fixture-access button{position:absolute;box-sizing:border-box;width:var(--marker-size,32px);height:var(--marker-size,32px);min-height:var(--marker-size,32px);padding:6px;border-radius:50%;background:var(--card-background-color,#202923);color:var(--primary-text-color,#edf2eb);border-color:color-mix(in srgb,var(--primary-text-color,#edf2eb) 45%,transparent);pointer-events:auto;touch-action:none;box-shadow:0 2px 8px #0006}.fixture-access button::before{content:"";position:absolute;inset:-6px;border-radius:50%}.fixture-access button[aria-pressed="true"]{color:#ffd66b;border-color:#ffd66b}.fixture-access button[aria-disabled="true"]{opacity:.55}.fixture-access button svg{width:18px;height:18px;fill:currentColor}.fixture-feedback{position:absolute;bottom:12px;left:12px;right:12px;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923);padding:8px;border-radius:8px;pointer-events:none}.fixture-access ha-state-icon{display:block;width:18px;height:18px;--mdc-icon-size:18px;color:inherit}.fixture-access button[data-active="true"]{color:var(--primary-text-color,#edf2eb);border-color:var(--state-active-color,#ffd66b);background:color-mix(in srgb,var(--state-active-color,#ffd66b) 18%,var(--card-background-color,#202923))}.fixture-access button[data-unavailable="true"]{opacity:.65;color:var(--disabled-text-color,#9aa29e);border-style:dashed}.fixture-access button[data-colored="true"]{border-color:var(--custom-color);color:var(--custom-color)}.fixture-access button[data-colored="true"] .fixture-state{border-color:var(--custom-color)}.fixture-access button[data-display="chip"],.fixture-access button[data-display="value"]{display:inline-flex;align-items:center;gap:6px;width:auto;min-width:0;max-width:220px;height:auto;min-height:var(--marker-size,32px);padding:3px 12px 3px 6px;border-radius:999px;white-space:nowrap}.fixture-access button[data-display="value"]{padding:3px 12px}.fixture-access button[data-display="chip"]::before,.fixture-access button[data-display="value"]::before{border-radius:999px;inset:-4px}.fixture-access .custom-text{display:flex;flex-direction:column;align-items:flex-start;min-width:0;text-align:left;line-height:1.15}.fixture-access button[data-display="value"] .custom-text{align-items:center;text-align:center}.fixture-access .custom-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;font:500 10px/1.2 system-ui;color:var(--secondary-text-color,#b9c2bc)}.fixture-access .custom-text .fixture-state{position:static;transform:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0;min-width:0;border:0;background:none;color:inherit;font:600 clamp(11px,calc(var(--marker-size,32px) * .42),17px)/1.2 system-ui}.fixture-access button[data-colored="true"] .custom-text .fixture-state{color:var(--custom-color)}.fixture-access button[data-display="chip"] ha-state-icon{color:var(--custom-color,inherit)}.fixture-state{position:absolute;top:calc(var(--marker-size,32px) - 6px);left:50%;transform:translateX(-50%);padding:1px 4px;min-width:20px;white-space:nowrap;border:1px solid var(--divider-color,#536258);border-radius:6px;background:var(--card-background-color,#202923);color:var(--primary-text-color,#edf2eb);font:600 10px/14px system-ui;pointer-events:none}.fixture-access button[data-moving="true"] .fixture-state{color:var(--primary-color,#aacaab)}dialog{box-sizing:border-box;width:min(360px,calc(100vw - 32px));border:1px solid var(--divider-color,#536258);border-radius:var(--ha-dialog-border-radius,16px);padding:24px;background:var(--ha-card-background,var(--card-background-color,#202923));color:var(--primary-text-color,#edf2eb);font:14px system-ui;box-shadow:0 12px 40px #0005}dialog::backdrop{background:var(--mdc-dialog-scrim-color,#0008)}dialog h2{font-size:20px;margin:0 0 8px}dialog p{color:var(--secondary-text-color,#aebbb2);line-height:1.5}dialog label{display:grid;gap:8px;margin:18px 0}dialog .confirm{background:var(--primary-color,#aacaab);color:var(--text-primary-color,#101715);border-color:var(--primary-color,#aacaab)}dialog input{width:100%;min-height:32px;box-sizing:border-box}dialog .close{margin-top:12px}.daylight-switch{position:absolute;top:12px;right:12px;z-index:1;box-sizing:border-box;display:inline-flex;height:44px;padding:3px;color:var(--primary-text-color,#edf2eb);background-color:var(--card-background-color,#202923);border:1px solid var(--divider-color,#536258);border-radius:8px;box-shadow:0 2px 8px #0006}.daylight-switch button{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:36px;min-height:0;padding:0;border:0;border-radius:6px;color:inherit;transition:color .2s}.daylight-switch button[aria-checked="true"]{color:var(--text-primary-color,#101715)}.daylight-switch button:focus-visible{outline:2px solid var(--primary-color,#aacaab);outline-offset:1px}.daylight-switch svg{width:20px;height:20px}.daylight-thumb{position:absolute;top:3px;left:3px;width:40px;height:36px;border-radius:6px;background:var(--primary-color,#aacaab);transition:transform .22s cubic-bezier(.3,.7,.3,1)}.daylight-switch[data-mode="day"] .daylight-thumb{transform:translateX(40px)}.daylight-switch[data-mode="night"] .daylight-thumb{transform:translateX(80px)}@media(prefers-reduced-motion:reduce){.daylight-thumb,.daylight-switch button{transition:none}}[hidden]{display:none!important}.card-top{display:none;align-items:center;gap:12px;min-width:0;box-sizing:border-box}.card-top:has(header:not([hidden])),.card-top:has(.daylight-switch:not([hidden])){display:flex;padding:12px 16px}.card-top header{padding:0;flex:1;min-width:0;overflow-wrap:anywhere;font-size:16px;line-height:1.4}.card-top .daylight-switch{position:relative;top:auto;right:auto;flex-shrink:0;margin-left:auto;box-shadow:none}.card-top.card-top:has(header[hidden]){position:absolute;top:12px;right:12px;z-index:1;padding:0}.fixture-access button{min-width:var(--marker-size,32px);min-height:var(--marker-size,32px);width:var(--marker-size,32px);height:var(--marker-size,32px)}.fixture-access button::before{inset:min(-4px,calc((var(--marker-size,32px) - 46px)/2))}.fixture-state{top:calc(var(--marker-size,32px) - 6px);font-size:11px;line-height:16px}.fixture-tray{display:flex;flex-direction:column;gap:8px;padding:12px}.fixture-tray:empty{display:none}.fixture-tray button{display:flex;align-items:center;gap:12px;min-height:44px;text-align:left;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923)}.fixture-tray ha-state-icon{width:var(--marker-size,32px);height:var(--marker-size,32px);--mdc-icon-size:var(--marker-size,32px)}.fixture-tray ha-state-icon svg{width:100%;height:100%;fill:currentColor}.fixture-tray .fixture-state{position:static;transform:none;margin-left:auto;font:inherit;white-space:nowrap}.fixture-name{flex:1}.fixture-tray button[data-unavailable="true"]{opacity:.65}.fixture-tray button[data-active="true"] ha-state-icon{color:var(--state-active-color,#ffd66b)}.fixture-access button{display:grid;place-items:center;padding:0;--marker-glyph-size:clamp(12px,calc(var(--marker-size,32px) - 14px),24px)}.fixture-access ha-state-icon{width:var(--marker-glyph-size);height:var(--marker-glyph-size);--mdc-icon-size:var(--marker-glyph-size)}.fixture-access button svg{display:block;width:var(--marker-glyph-size);height:var(--marker-glyph-size)}.fixture-access .fixture-state{top:calc(var(--marker-size,32px) - 2px);font-size:clamp(9px,calc(var(--marker-size,32px) - 15px),11px);line-height:14px}.fixture-access ha-state-icon,.fixture-tray ha-state-icon{display:flex;align-items:center;justify-content:center;line-height:0;font-size:0;flex-shrink:0}.fixture-ac-icon{display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:0}.fixture-access .fixture-ac-icon{width:var(--marker-glyph-size);height:var(--marker-glyph-size)}.fixture-tray .fixture-ac-icon{width:var(--marker-size,32px);height:var(--marker-size,32px)}.fixture-ac-icon svg{display:block;width:100%;height:100%;fill:currentColor}.fixture-tray button[data-active="true"] .fixture-ac-icon{color:var(--state-active-color,#ffd66b)}.card-controls{position:absolute;right:12px;bottom:max(12px,env(safe-area-inset-bottom));left:12px;z-index:2;display:flex;flex-direction:row-reverse;flex-wrap:wrap-reverse;align-items:center;gap:8px;pointer-events:none}.card-controls>*{pointer-events:auto;flex-shrink:0}.card-controls>button{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:44px;padding:10px;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923);box-shadow:0 2px 8px #0006}.card-controls>button svg{width:22px;height:22px}.model-refresh:disabled{opacity:.5;cursor:wait}.camera-move[aria-pressed="true"],.camera-floor-plan[aria-pressed="true"]{color:var(--text-primary-color,#101715);background:var(--primary-color,#aacaab);border-color:var(--primary-color,#aacaab)}.floor-switch{display:flex;gap:2px;box-sizing:border-box;height:44px;max-width:100%;padding:3px;overflow-x:auto;scrollbar-width:none;background:var(--card-background-color,#202923);border:1px solid var(--divider-color,#536258);border-radius:8px;box-shadow:0 2px 8px #0006}.floor-switch button{flex-shrink:0;height:36px;min-height:0;min-width:44px;padding:0 12px;border:0;border-radius:6px;font:500 14px system-ui;white-space:nowrap;color:var(--primary-text-color,#edf2eb)}.floor-switch button:hover{background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 10%,transparent)}.floor-switch button[aria-pressed="true"]{background:var(--primary-color,#aacaab);color:var(--text-primary-color,#101715)}.floor-switch button:focus-visible{outline:2px solid var(--primary-color,#aacaab);outline-offset:-2px}.panel-toggles{position:absolute;top:12px;left:12px;z-index:3;display:flex;gap:8px}[data-tone="locked"]{--tone:var(--state-lock-locked-color,#43a047)}[data-tone="unlocked"]{--tone:var(--state-lock-unlocked-color,#e5533d)}[data-tone="jammed"]{--tone:var(--state-lock-jammed-color,#e5533d)}[data-tone="moving"]{--tone:var(--state-lock-locking-color,#ff9800)}[data-tone="light"]{--tone:var(--state-light-active-color,#ffc107);--tone-ink:#1c1c1c}[data-tone="open"]{--tone:var(--state-cover-active-color,#9c27b0)}[data-tone="cool"]{--tone:var(--state-climate-cool-color,#2196f3)}[data-tone="heat"]{--tone:var(--state-climate-heat-color,#ff5722)}[data-tone="dry"]{--tone:var(--state-climate-dry-color,#ff9800)}[data-tone="fan_only"]{--tone:var(--state-climate-fan_only-color,#00bcd4)}[data-tone="auto"]{--tone:var(--state-climate-auto-color,#4caf50)}[data-tone="cleaning"]{--tone:var(--state-vacuum-active-color,#009688)}.fixture-access button[data-tone]{color:var(--tone-ink,#fff);border-color:var(--tone);background:var(--tone)}.fixture-tray button[data-tone] ha-state-icon,.fixture-tray button[data-tone] .fixture-ac-icon{color:var(--tone)}.fixture-tray button[data-tone] .fixture-state{color:var(--tone);border-color:var(--tone)}.light-panel-toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;width:auto;height:44px;min-height:44px;padding:0 14px 0 11px;font:500 14px system-ui;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923);box-shadow:0 2px 8px #0006}.light-panel-toggle svg{flex-shrink:0;width:20px;height:20px}.light-panel-toggle[aria-expanded="true"]{color:var(--text-primary-color,#101715);background:var(--primary-color,#aacaab);border-color:var(--primary-color,#aacaab)}.light-panel{position:absolute;top:64px;left:12px;bottom:68px;z-index:3;display:flex;flex-direction:column;box-sizing:border-box;width:min(300px,calc(100% - 24px));max-height:calc(100% - 132px);height:fit-content;overflow:hidden;color:var(--primary-text-color,#edf2eb);background:var(--ha-card-background,var(--card-background-color,#202923));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--divider-color,#536258);border-radius:12px;box-shadow:0 4px 16px #0008;font:14px/1.4 system-ui}.light-panel>h2{display:flex;align-items:center;gap:8px;margin:0;padding:10px 8px 10px 14px;font:600 15px system-ui;border-bottom:1px solid var(--divider-color,#536258)}.light-panel>h2>span:first-child{flex:1}.light-panel>h2 .light-room-count{font-weight:400}.light-panel>h2 [role="switch"]{margin-right:2px}.light-panel .panel-close{min-height:36px;width:36px;padding:0;border:0;font-size:20px;line-height:1}.light-rooms{overflow-y:auto;overscroll-behavior:contain;padding:4px 0}.light-room+.light-room{border-top:1px solid color-mix(in srgb,var(--divider-color,#536258) 60%,transparent)}.light-room-head,.light-row{display:flex;align-items:center;gap:6px;padding:0 10px 0 4px}.light-room-head>button:first-child,.light-row>button:first-child{display:flex;flex:1;align-items:center;gap:8px;min-width:0;min-height:44px;padding:4px 6px;border:0;border-radius:8px;text-align:left}.light-room-head>button:first-child:hover,.light-row>button:first-child:hover{background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 8%,transparent)}.light-room-title{flex:1;min-width:0;font-weight:600;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.3}.light-room-count{flex-shrink:0;color:var(--secondary-text-color,#aebbb2);font-size:12px}.light-chevron{flex-shrink:0;width:16px;transition:transform .15s}.light-room-head>button[aria-expanded="true"] .light-chevron{transform:rotate(90deg)}.light-list{margin:0 0 6px;padding:0;list-style:none}.light-row{padding-left:22px}.light-row>button:first-child{min-height:40px}.light-row ha-state-icon,.light-row .light-glyph{display:flex;flex-shrink:0;width:20px;height:20px;--mdc-icon-size:20px;color:var(--secondary-text-color,#aebbb2)}.light-row .light-glyph svg{width:100%;height:100%;fill:currentColor}.light-row[data-on="true"] ha-state-icon,.light-row[data-on="true"] .light-glyph{color:var(--state-active-color,#ffd66b)}.light-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.light-row[data-unavailable="true"] .light-name{color:var(--disabled-text-color,#9aa29e)}.light-panel button[role="switch"]{position:relative;flex-shrink:0;width:40px;min-height:24px;height:24px;padding:0;border-radius:12px;background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 35%,transparent);border:0}.light-panel button[role="switch"]::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0006;transition:left .15s}.light-panel button[role="switch"][aria-checked="true"]{background:var(--state-active-color,#ffd66b)}.light-panel[data-kind="shade"] button[role="switch"][aria-checked="true"]{background:var(--state-cover-active-color,#9c27b0)}.light-panel[data-kind="shade"] .light-row[data-on="true"] ha-state-icon{color:var(--state-cover-active-color,#9c27b0)}.light-row{flex-wrap:wrap}.light-position{flex-shrink:0;margin-left:auto;padding-left:8px;color:var(--secondary-text-color,#aebbb2);font-size:12px}.light-dim{flex-basis:100%;box-sizing:border-box;width:auto;height:28px;margin:-4px 0 6px 34px;accent-color:var(--state-active-color,#ffd66b);cursor:pointer}.light-panel button[role="switch"][aria-checked="true"]::after{left:19px}.light-panel button[role="switch"]:disabled{opacity:.4;cursor:default}.light-panel button[role="switch"][aria-busy="true"]{opacity:.7;cursor:progress}.fixture-access button[data-highlight="true"]{outline:3px solid var(--primary-color,#aacaab);outline-offset:2px;z-index:1}.fixture-access .room-group{position:absolute;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;width:auto;min-width:0;height:34px;min-height:34px;padding:0 6px 0 10px;border-radius:17px;background:var(--card-background-color,#202923);color:var(--primary-text-color,#edf2eb);border:1px solid var(--divider-color,#536258);font:600 13px/1 system-ui;white-space:nowrap;transform:translate(-50%,-50%);box-shadow:0 2px 8px #0006;z-index:2}.fixture-access .room-group::before{content:"";position:absolute;inset:-5px;border-radius:22px}.fixture-access .room-group .group-count{display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 14%,transparent);font-size:12px}.fixture-access .room-group[data-active="true"] .group-count{background:var(--state-light-active-color,#ffc107);color:#1c1c1c}.fixture-access .room-group[data-highlight="true"]{outline:3px solid var(--primary-color,#aacaab);outline-offset:2px}.room-tags{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}.room-tags .room-tag{position:absolute;display:inline-flex;align-items:center;gap:calc(var(--room-tag-size,30px)*.2);box-sizing:border-box;height:var(--room-tag-size,30px);min-height:var(--room-tag-size,30px);padding:0 calc(var(--room-tag-size,30px)*.37) 0 calc(var(--room-tag-size,30px)*.27);border-radius:calc(var(--room-tag-size,30px)/2);transform:translate(-50%,6px);white-space:nowrap;pointer-events:auto;color:var(--primary-text-color,#edf2eb);background:color-mix(in srgb,var(--card-background-color,#202923) 92%,transparent);border:1px solid var(--divider-color,#536258);box-shadow:0 2px 8px #0006;font:500 calc(var(--room-tag-size,30px)*.4)/1 system-ui}.room-tags .room-tag::before{content:"";position:absolute;inset:-8px -4px}.room-tags .room-tag svg{width:calc(var(--room-tag-size,30px)*.47);height:calc(var(--room-tag-size,30px)*.47);flex-shrink:0;opacity:.8}.room-tags .room-tag[data-manual="true"]{transform:translate(-50%,-50%)}.room-tags .room-tag .room-tag-count{display:grid;place-items:center;min-width:calc(var(--room-tag-size,30px)*.6);height:calc(var(--room-tag-size,30px)*.6);padding:0 calc(var(--room-tag-size,30px)*.17);box-sizing:border-box;border-radius:calc(var(--room-tag-size,30px)*.3);background:var(--state-light-active-color,#ffc107);color:#1c1c1c;font-size:calc(var(--room-tag-size,30px)*.37);font-weight:600}.room-tags .room-tag:hover{background:var(--card-background-color,#202923);border-color:var(--primary-color,#aacaab)}.room-nav{position:absolute;top:12px;left:50%;z-index:3;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px}.room-nav .room-step{display:grid;place-items:center;flex-shrink:0;box-sizing:border-box;width:44px;height:44px;min-height:44px;padding:0;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923);box-shadow:0 2px 8px #0006}.room-nav .room-step svg{width:22px;height:22px}.room-back{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;height:44px;min-height:44px;flex:0 0 auto;width:clamp(150px,calc(100cqw - 404px),260px);justify-content:center;padding:0 16px 0 10px;white-space:nowrap;color:var(--text-primary-color,#101715);background:var(--primary-color,#aacaab);border-color:var(--primary-color,#aacaab);box-shadow:0 2px 8px #0006;font:600 14px/1 system-ui}.room-back svg{width:20px;height:20px;flex-shrink:0}.room-back>span:not(.room-back-name){flex-shrink:0}.room-back .room-back-name{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:400;opacity:.85;padding-left:8px;border-left:1px solid color-mix(in srgb,currentColor 35%,transparent)}.room-back .room-back-name:empty{display:none}@container card-root (max-width:520px){.card-controls{right:8px;left:8px;bottom:max(8px,env(safe-area-inset-bottom));gap:6px}.card-controls>button{width:44px;height:44px;min-height:44px;padding:10px;position:relative;background:color-mix(in srgb,var(--card-background-color,#202923) 88%,transparent);box-shadow:0 1px 4px #0004;border-color:color-mix(in srgb,var(--divider-color,#536258) 60%,transparent)}.card-controls>button::before,.light-panel-toggle::before{content:"";position:absolute;inset:-5px}.card-controls>button svg,.light-panel-toggle svg{width:20px;height:20px;opacity:.85}.panel-toggles{top:8px;left:8px;gap:6px}.floor-switch{height:44px;padding:3px;background:color-mix(in srgb,var(--card-background-color,#202923) 88%,transparent);box-shadow:0 1px 4px #0004;border-color:color-mix(in srgb,var(--divider-color,#536258) 60%,transparent)}.floor-switch button{height:36px;min-width:44px;padding:0 12px;font:500 14px system-ui}.card-top.card-top:has(header[hidden]){top:8px;right:8px}.daylight-switch{height:44px;padding:3px;background:color-mix(in srgb,var(--card-background-color,#202923) 88%,transparent);box-shadow:0 1px 4px #0004;border-color:color-mix(in srgb,var(--divider-color,#536258) 60%,transparent)}.daylight-switch button{width:40px;height:36px}.daylight-switch svg{width:20px;height:20px}.daylight-thumb{top:3px;left:3px;width:40px;height:36px}.daylight-switch[data-mode="day"] .daylight-thumb{transform:translateX(40px)}.daylight-switch[data-mode="night"] .daylight-thumb{transform:translateX(80px)}.light-panel{top:60px;left:8px;bottom:62px;width:min(300px,calc(100% - 16px));max-height:calc(100% - 122px)}.room-nav{top:60px;gap:6px}.room-nav .room-step{width:44px;height:44px;min-height:44px;position:relative;background:color-mix(in srgb,var(--card-background-color,#202923) 88%,transparent);box-shadow:0 1px 4px #0004;border-color:color-mix(in srgb,var(--divider-color,#536258) 60%,transparent)}.room-nav .room-step::before{content:"";position:absolute;inset:-5px}.room-nav .room-step svg{width:22px;height:22px}.room-back{height:44px;min-height:44px;width:clamp(130px,calc(100cqw - 132px),200px);padding:0 12px 0 8px;font:600 12px/1 system-ui;box-shadow:0 1px 4px #0004}.room-back svg{width:16px;height:16px}}.reload-menu{position:absolute;bottom:calc(100% + 8px);z-index:4;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;width:min(250px,calc(100vw - 32px));padding:6px;color:var(--primary-text-color,#edf2eb);background:var(--ha-card-background,var(--card-background-color,#202923));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--divider-color,#536258);border-radius:12px;box-shadow:0 4px 16px #0008;pointer-events:auto}.reload-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border:0;border-radius:8px;text-align:left;color:inherit;font:500 15px/1.25 system-ui}.reload-menu button:hover{background:color-mix(in srgb,var(--primary-text-color,#edf2eb) 8%,transparent)}.reload-menu button:disabled{opacity:.5;cursor:wait}.reload-menu svg{flex-shrink:0;width:22px;height:22px}.reload-menu small{display:block;margin-top:2px;color:var(--secondary-text-color,#aebbb2);font:400 12px/1.3 system-ui}.model-refresh[aria-expanded="true"]{color:var(--text-primary-color,#101715);background:var(--primary-color,#aacaab);border-color:var(--primary-color,#aacaab)}.undo-offer{position:absolute;z-index:4;animation:undo-in .2s cubic-bezier(.2,.7,.2,1)}.undo-offer button{position:relative;display:flex;align-items:center;gap:6px;box-sizing:border-box;height:44px;min-height:44px;padding:0 12px 0 10px;overflow:hidden;color:var(--primary-text-color,#edf2eb);background:color-mix(in srgb,var(--card-background-color,#202923) 88%,transparent);border-color:color-mix(in srgb,var(--divider-color,#536258) 60%,transparent);box-shadow:0 1px 4px #0004;font:500 14px system-ui;white-space:nowrap}.undo-offer svg{flex-shrink:0;width:20px;height:20px}.undo-offer[data-small] button{width:44px;justify-content:center;padding:0}.undo-offer[data-small] button span{display:none}.undo-offer button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--primary-color,#aacaab);transform-origin:left;animation:undo-left 6s linear forwards}@keyframes undo-left{to{transform:scaleX(0)}}.undo-what{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}:host([adjusting]) .undo-offer{display:none}.notice-toast{position:absolute;left:50%;bottom:72px;z-index:6;transform:translateX(-50%);display:flex;align-items:center;gap:4px;box-sizing:border-box;max-width:calc(100% - 24px);padding:4px 4px 4px 16px;border-radius:10px;color:var(--card-background-color,#fff);background:var(--primary-text-color,#212121);box-shadow:0 4px 16px #0006;font:500 14px/1.3 system-ui;animation:undo-in .2s cubic-bezier(.2,.7,.2,1)}.notice-toast span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@keyframes undo-in{from{opacity:0;transform:translate(-50%,8px)}}@media(prefers-reduced-motion:reduce){.notice-toast,.undo-offer{animation:none}}.fixture-access button{--activity:var(--info-color,#039be5)}.marker-activity,.marker-activity-tip{display:none}.fixture-access button[data-activity="true"]{border-color:var(--activity);animation:activity-ring 1.8s ease-out infinite}@keyframes activity-ring{0%{box-shadow:0 2px 8px #0006,0 0 0 0 color-mix(in srgb,var(--activity) 70%,transparent)}100%{box-shadow:0 2px 8px #0006,0 0 0 12px transparent}}.fixture-access button[data-activity="true"] .marker-activity{position:absolute;top:-6px;left:calc(100% - 12px);display:flex;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;min-width:18px;height:18px;padding:0 3px;border-radius:9px;background:var(--activity);color:#fff;box-shadow:0 0 0 2px var(--card-background-color,#202923);font:700 10px/1 system-ui;pointer-events:none}.marker-activity ha-state-icon{display:flex;width:12px;height:12px;--mdc-icon-size:12px;--marker-glyph-size:12px;color:#fff}@media(hover:hover){.fixture-access button[data-activity="true"]:hover .marker-activity-tip,.fixture-access button[data-activity="true"]:focus-visible .marker-activity-tip{position:absolute;bottom:calc(100% + 10px);left:50%;z-index:3;display:flex;flex-direction:column;gap:4px;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:240px;padding:7px 10px;border-radius:8px;background:var(--card-background-color,#202923);border:1px solid var(--divider-color,#536258);box-shadow:0 4px 12px #0007;color:var(--primary-text-color,#edf2eb);font:500 12px/1.3 system-ui;text-align:left;white-space:nowrap;pointer-events:none}}.marker-activity-tip span{display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis}.marker-activity-tip span::before{content:"";flex-shrink:0;width:6px;height:6px;border-radius:50%;background:var(--activity);animation:activity-pulse 1.6s ease-in-out infinite}@keyframes activity-pulse{0%,100%{opacity:1}50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.fixture-access button[data-activity="true"],.marker-activity-tip span::before{animation:none!important}}.fixture-access button[data-holding="true"]::after{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--primary-color,#aacaab) calc(var(--hold,0)*1turn),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));animation:hold-fill var(--hold-ms,350ms) linear forwards}@property --hold{syntax:"<number>";inherits:false;initial-value:0}@keyframes hold-fill{to{--hold:1}}@media(prefers-reduced-motion:reduce){.fixture-access button[data-holding="true"]::after{animation:none;--hold:1}}.icon-leaders{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.icon-leaders line{stroke:var(--primary-text-color,#edf2eb);stroke-opacity:.8;stroke-width:1.5}.icon-leaders circle{fill:var(--primary-text-color,#edf2eb);stroke:#0009;stroke-width:1}.house-summary{position:absolute;top:12px;left:50%;z-index:3;transform:translateX(-50%);display:flex;align-items:center;gap:2px;box-sizing:border-box;max-width:calc(100% - 24px);height:44px;padding:3px;overflow-x:auto;scrollbar-width:none;border-radius:22px;color:var(--primary-text-color,#edf2eb);background:var(--card-background-color,#202923);border:1px solid var(--divider-color,#536258);box-shadow:0 2px 8px #0006}.house-summary::-webkit-scrollbar{display:none}.house-summary button{display:inline-flex;flex-shrink:0;align-items:center;gap:6px;height:36px;min-height:0;padding:0 12px 0 10px;border:0;border-radius:18px;font:500 13px/1 system-ui;white-space:nowrap;color:inherit}.house-summary button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}.house-summary svg{flex-shrink:0;width:18px;height:18px;fill:currentColor;opacity:.7}.house-summary button[data-tone] svg{fill:var(--tone);opacity:1}.house-summary[data-below]{left:12px;right:12px;transform:none;max-width:none;width:fit-content;margin:0 auto;height:auto;flex-wrap:wrap;justify-content:center;border-radius:16px}@container card-root (max-width:520px){.house-summary[data-below]{left:8px;right:8px}.house-summary button{height:30px;padding:0 9px 0 7px;font-size:12.5px;gap:5px}.house-summary svg{width:16px;height:16px}}:host([adjusting]) .fixture-access,:host([adjusting]) .room-tags,:host([adjusting]) .house-summary,:host([adjusting]) .panel-toggles,:host([adjusting]) .card-controls,:host([adjusting]) .room-nav,:host([adjusting]) .daylight-switch,:host([adjusting]) .light-panel{display:none!important}:host([adjusting]) .scene{outline:2px solid var(--primary-color,#aacaab);outline-offset:-2px}.adjust-bar{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));z-index:6;transform:translateX(-50%);display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:min(560px,calc(100% - 24px));padding:12px;border-radius:14px;color:var(--primary-text-color,#edf2eb);background:var(--ha-card-background,var(--card-background-color,#202923));border:1px solid var(--divider-color,#536258);box-shadow:0 4px 16px #0008;font:14px/1.35 system-ui}.adjust-bar p{display:flex;flex-direction:column;gap:2px;margin:0;text-align:center}.adjust-bar p span{color:var(--secondary-text-color,#aebbb2);font-size:13px}.adjust-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.adjust-actions button{flex:1 1 auto;min-height:44px;padding:0 14px;font:500 14px system-ui;white-space:nowrap}.adjust-actions .primary{color:var(--text-primary-color,#101715);background:var(--primary-color,#aacaab);border-color:var(--primary-color,#aacaab)}.notice-toast{padding:12px 16px}</style><ha-card><div class="card-top"><header hidden></header><div class="daylight-switch" role="radiogroup" aria-label="Time of day" hidden></div></div><div class="scene"><div class="backdrop" aria-hidden="true"></div><div class="message" role="status"><span>Connecting to 3D Rooms…</span><progress max="1" aria-label="Loading progress" hidden></progress><button hidden>Retry</button></div></div></ha-card>`, ct(this.shadowRoot), this._container = this.shadowRoot.querySelector(".scene"), this._message = this.shadowRoot.querySelector(".message"), this._daylightSwitch = this.shadowRoot.querySelector(".daylight-switch");
 		let e = document.createElement("span");
 		e.className = "daylight-thumb", this._daylightSwitch.append(e);
 		for (let [e, { label: t, hint: n, icon: r }] of Object.entries($)) {
@@ -1712,7 +1734,7 @@ var Xt = /* @__PURE__ */ new Set([
 			}[e.key];
 			if (!t) return;
 			e.preventDefault();
-			let n = tn(this._daylightSwitch.value, t);
+			let n = sn(this._daylightSwitch.value, t);
 			this._chooseDaylight(n), this._daylightSwitch.querySelector(`[data-mode="${n}"]`)?.focus();
 		}, this._showDaylightMode("auto"), this.shadowRoot.querySelector(".message button").onclick = () => this._load(), this._controls = document.createElement("div"), this._controls.className = "card-controls", this._container.append(this._controls), this._refresh = document.createElement("button"), this._refresh.type = "button", this._refresh.className = "model-refresh", this._refresh.setAttribute("aria-label", "More"), this._refresh.setAttribute("aria-haspopup", "menu"), this._refresh.setAttribute("aria-expanded", "false"), this._refresh.title = "More: reload, edit", this._refresh.innerHTML = "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"12\" r=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><circle cx=\"19\" cy=\"12\" r=\"2\"/></svg>", this._refresh.onclick = () => this._setReloadMenu(!this._reloadMenu), this._resetCamera = document.createElement("button"), this._resetCamera.type = "button", this._resetCamera.className = "camera-reset", this._resetCamera.setAttribute("aria-label", "Reset view"), this._resetCamera.title = "Reset view to the card framing", this._resetCamera.innerHTML = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 11.5 12 4l9 7.5M5.5 9.5V20h4.5v-6h4v6h4.5V9.5\"/></svg>", this._resetCamera.hidden = !0, this._resetCamera.onclick = () => this._resetView(), this._moveCamera = document.createElement("button"), this._moveCamera.type = "button", this._moveCamera.className = "camera-move", this._moveCamera.setAttribute("aria-label", "Move camera"), this._moveCamera.innerHTML = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5\"/></svg>", this._moveCamera.hidden = !0, this._moveCamera.onclick = () => this._setCameraMovement(!this._cameraFree), this._floorPlanButton = document.createElement("button"), this._floorPlanButton.type = "button", this._floorPlanButton.className = "camera-floor-plan", this._floorPlanButton.setAttribute("aria-label", "Floor plan"), this._floorPlanButton.setAttribute("aria-pressed", "false"), this._floorPlanButton.innerHTML = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 12h7M10 3v13M14 12h7M14 12v9\"/></svg>", this._floorPlanButton.hidden = !0, this._floorPlanButton.onclick = () => this._setFloorPlan(!this._floorPlan), this._editButton = document.createElement("button"), this._editButton.type = "button", this._editButton.className = "card-edit", this._editButton.hidden = !0, this._editButton.setAttribute("aria-label", "Edit in 3D Rooms"), this._editButton.title = "Edit in 3D Rooms — opens this view in the editor in a new tab", this._editButton.innerHTML = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z\"/></svg>", this._editButton.onclick = () => this._openEditor(), this._controls.append(this._refresh, this._resetCamera, this._moveCamera, this._floorPlanButton), this._panelToggles = document.createElement("div"), this._panelToggles.className = "panel-toggles", this._panelButtons = {}, this._panelIcons = {};
 		for (let [e, t, n, r] of [[
@@ -1803,7 +1825,7 @@ var Xt = /* @__PURE__ */ new Set([
 	connectedCallback() {
 		this._outsidePanel ??= (e) => {
 			let t = e.composedPath();
-			this._reloadMenu && !t.includes(this._reloadMenu) && !t.includes(this._refresh) && this._setReloadMenu(!1), this._lightPanel && (t.includes(this._lightPanel) || t.includes(this._panelToggles) || t.some((e) => e instanceof HTMLDialogElement) || this._setLightPanel(null));
+			this._reloadMenu && !t.includes(this._reloadMenu) && !t.includes(this._refresh) && this._setReloadMenu(!1), this._lightPanel && (t.includes(this._lightPanel) || t.includes(this._panelToggles) || t.includes(this._undoOffer) || t.some((e) => e instanceof HTMLDialogElement) || this._setLightPanel(null));
 		}, document.addEventListener("pointerdown", this._outsidePanel, !0), this._layout = new ke(this), this._applyHeight(), this.hasAttribute("fill-page") && (this._refresh.setAttribute("aria-label", "Reload"), this._refresh.setAttribute("aria-haspopup", "menu"), this._refresh.setAttribute("aria-expanded", "false"), this._refresh.title = "Reload the page or the room model"), this._hass && this._config && this._load();
 	}
 	disconnectedCallback() {
@@ -1867,11 +1889,11 @@ var Xt = /* @__PURE__ */ new Set([
 	async _load({ fresh: t = !1 } = {}) {
 		if (!this._config || !this._hass) return;
 		let n = ++this._generation;
-		Qt().catch(() => {}), this._loading = !0, this._contextLost = !1, this._refresh.disabled = !this.hasAttribute("fill-page"), this._container.setAttribute("aria-busy", "true"), this._reload = !1, clearInterval(this._keepalive), (this._config.preview_url || this._config.addon) && (this._unsubModels?.(), this._unsubModels = null), this._changedDuringLoad = !1, this._message.hidden = !1, this._message.querySelector("span").textContent = "Opening your room…", this._message.querySelector("button").hidden = !0, this._message.querySelector("button").textContent = "Retry", this._setProgress(0, { restart: !0 }), this._settled("loading"), this._view || this._showLoadingPreview(this._cachedThumbnail());
+		rn().catch(() => {}), this._loading = !0, this._contextLost = !1, this._refresh.disabled = !this.hasAttribute("fill-page"), this._container.setAttribute("aria-busy", "true"), this._reload = !1, clearInterval(this._keepalive), (this._config.preview_url || this._config.addon) && (this._unsubModels?.(), this._unsubModels = null), this._changedDuringLoad = !1, this._message.hidden = !1, this._message.querySelector("span").textContent = "Opening your room…", this._message.querySelector("button").hidden = !0, this._message.querySelector("button").textContent = "Retry", this._setProgress(0, { restart: !0 }), this._settled("loading"), this._view || this._showLoadingPreview(this._cachedThumbnail());
 		let r = !1, i = !1;
 		try {
 			if (this._sourceConfig?.saved_view) {
-				let t = await this._hass.callWS(Ht(this._sourceConfig.saved_view));
+				let t = await this._hass.callWS(Gt(this._sourceConfig.saved_view));
 				if (n !== this._generation) return;
 				let r = t.find((e) => e.id === this._sourceConfig.saved_view)?.thumbnail;
 				r && (this._cacheThumbnail(r), this._view || this._showLoadingPreview(r)), this._config = I(this._sourceConfig, t), this._config.markers = e(this._config.markers), this._restoreFloorPlan(), this._cameraTouched || (this._cameraFree = !!this._config.interactive), this._applyHeight();
@@ -1882,7 +1904,7 @@ var Xt = /* @__PURE__ */ new Set([
 				this._message.querySelector("span").textContent = "Choose a room in the visual editor.", this._setProgress(null);
 				return;
 			}
-			let i = await Wt(this._hass, this._config, location.origin);
+			let i = await qt(this._hass, this._config, location.origin);
 			if (n !== this._generation) return;
 			i.session && (document.cookie = `ingress_session=${i.session};path=/api/hassio_ingress/;SameSite=Strict${location.protocol === "https:" ? ";Secure" : ""}`);
 			let { model: a, configured: o, floors: s, views: c, sceneURL: l, layers: u, release: d, assetCache: f } = await i.load({
@@ -1900,7 +1922,7 @@ var Xt = /* @__PURE__ */ new Set([
 				d?.();
 				return;
 			}
-			let { SceneView: p } = await Qt();
+			let { SceneView: p } = await rn();
 			if (n !== this._generation) {
 				d?.();
 				return;
@@ -1910,7 +1932,7 @@ var Xt = /* @__PURE__ */ new Set([
 				interactive: this._cameraFree,
 				...this._cameraOptions(),
 				cameraModel: this._config.model,
-				deviceCamera: (e, t, n) => this._leftCamera(e, t, n) || U(globalThis.localStorage, this._deviceCameraKey(e, t, n)),
+				deviceCamera: (e, t, n) => this._leftCamera(e, t, n) || W(globalThis.localStorage, this._deviceCameraKey(e, t, n)),
 				frameInset: () => this._toolbarInset(),
 				quality: this._config.quality,
 				transparent: Me(this._background()),
@@ -1938,7 +1960,7 @@ var Xt = /* @__PURE__ */ new Set([
 			}), a.houseView) for (let e of this.shadowRoot.querySelectorAll("dialog")) e.remove();
 			let m = this._view;
 			this._openAsLeft = this._keepsCamera(), this._openedAsLeft = !1;
-			let h = () => Lt(c || [], o || a, this._floor), g = h(), _ = !this.hasAttribute("fill-page");
+			let h = () => Bt(c || [], o || a, this._floor), g = h(), _ = !this.hasAttribute("fill-page");
 			try {
 				await (u ? m.loadLayers(a, _ ? u : u.map((e) => ({
 					...e,
@@ -2136,7 +2158,7 @@ var Xt = /* @__PURE__ */ new Set([
 	}
 	_leftCamera(e, t, n) {
 		if (!this._openAsLeft || e?.focusRoom || this._floor) return;
-		let r = U(globalThis.localStorage, this._leftCameraKey(e, t, n));
+		let r = W(globalThis.localStorage, this._leftCameraKey(e, t, n));
 		return r && (this._openedAsLeft = !0), r;
 	}
 	_noteCamera() {
@@ -2147,7 +2169,7 @@ var Xt = /* @__PURE__ */ new Set([
 	_rememberCamera() {
 		if (!this._keepsCamera()) return;
 		this._rememberLayout();
-		let e = W(globalThis.localStorage, this._leftCameraKey(), this._cameraMoved ? this._view.captureView?.()?.camera : void 0);
+		let e = G(globalThis.localStorage, this._leftCameraKey(), this._cameraMoved ? this._view.captureView?.()?.camera : void 0);
 		this._openAsLeft = e && this._cameraMoved;
 	}
 	_rememberLayout() {
@@ -2155,7 +2177,7 @@ var Xt = /* @__PURE__ */ new Set([
 		for (let [n, r] of Object.entries(e._rooms || {})) r.position && (t[n] = r.position);
 		let r;
 		try {
-			r = Ct(this._view, {
+			r = Et(this._view, {
 				width: this._container.clientWidth,
 				height: this._container.clientHeight,
 				moved: this._cameraMoved,
@@ -2168,7 +2190,7 @@ var Xt = /* @__PURE__ */ new Set([
 				covered: this._covered
 			});
 		} catch {}
-		wt(globalThis.localStorage, this._leftCameraKey(), r);
+		Dt(globalThis.localStorage, this._leftCameraKey(), r);
 	}
 	get _scene() {
 		return this._standIn || this._view;
@@ -2176,8 +2198,8 @@ var Xt = /* @__PURE__ */ new Set([
 	_goLive({ floors: e, views: t }) {
 		let n = this._earlyModel;
 		if (!this.hasAttribute("picture-ready") || this._floor || !n) return;
-		let r = Tt(globalThis.localStorage, this._leftCameraKey(n, void 0, this._cameraOptions().mode === "floor"), this._container.clientWidth, this._container.clientHeight);
-		r && (this._standIn = Et(r), this._views = t || [], this._floors = e || [], this._model = n, this._focus = null, this._cameraMoved = r.moved, this._previewStates = /* @__PURE__ */ new Map(), this._syncFloorSwitch(), this._syncCameraButtons(), this._syncDaylightSwitch(), this._syncEditButton(), this._buildAccess(), this._covered = this._standIn.coveredMarkers(), this._syncRoomTags(), this._states(), this._positionButtons(), this._watchPresses(), this._showUpdating(), this.setAttribute("over-picture", ""), this._settled("live"));
+		let r = Ot(globalThis.localStorage, this._leftCameraKey(n, void 0, this._cameraOptions().mode === "floor"), this._container.clientWidth, this._container.clientHeight);
+		r && (this._standIn = kt(r), this._views = t || [], this._floors = e || [], this._model = n, this._focus = null, this._cameraMoved = r.moved, this._previewStates = /* @__PURE__ */ new Map(), this._syncFloorSwitch(), this._syncCameraButtons(), this._syncDaylightSwitch(), this._syncEditButton(), this._buildAccess(), this._covered = this._standIn.coveredMarkers(), this._syncRoomTags(), this._states(), this._positionButtons(), this._watchPresses(), this._showUpdating(), this.setAttribute("over-picture", ""), this._settled("live"));
 	}
 	_showUpdating() {
 		this._updating?.remove();
@@ -2267,7 +2289,7 @@ var Xt = /* @__PURE__ */ new Set([
 		this._positionRoomTags();
 	}
 	_roomLightsOf(e) {
-		return Y(this._model).find((t) => t.id === e && t.lights.length);
+		return X(this._model).find((t) => t.id === e && t.lights.length);
 	}
 	_wireRoomTag(e, t) {
 		e.onclick = () => this._focusRoom(t);
@@ -2279,9 +2301,9 @@ var Xt = /* @__PURE__ */ new Set([
 	_syncRoomTagStates() {
 		let e = [...this._roomTags?.children || []];
 		if (!e.length) return;
-		let t = new Map(Y(this._model).map((e) => [e.id, e])), n = this._lightStates || /* @__PURE__ */ new Map();
+		let t = new Map(X(this._model).map((e) => [e.id, e])), n = this._lightStates || /* @__PURE__ */ new Map();
 		for (let r of e) {
-			let e = t.get(r.dataset.room), i = e ? X(e, n).on : 0, a = r.querySelector(".room-tag-count");
+			let e = t.get(r.dataset.room), i = e ? Z(e, n).on : 0, a = r.querySelector(".room-tag-count");
 			r.dataset.active = String(i > 0), a && (a.hidden = i === 0, a.textContent = i, a.title = `${i} on`);
 		}
 	}
@@ -2438,7 +2460,7 @@ var Xt = /* @__PURE__ */ new Set([
 	}
 	_deviceCameraKey(e = this._view?.model, t, n, r = !1) {
 		let i = this._sourceConfig || {}, a = this._container?.getBoundingClientRect?.();
-		return bt({
+		return Ct({
 			card: i.saved_view || i.model,
 			view: e && `${e.id}${e.focusRoom ? `:${e.focusRoom}` : ""}`,
 			plan: n ?? this._view?.options?.mode === "floor",
@@ -2447,7 +2469,7 @@ var Xt = /* @__PURE__ */ new Set([
 		});
 	}
 	_hasDeviceCamera() {
-		return !!U(globalThis.localStorage, this._deviceCameraKey());
+		return !!W(globalThis.localStorage, this._deviceCameraKey());
 	}
 	_startAdjust() {
 		if (!this._view?.model || this._adjusting) return;
@@ -2462,15 +2484,17 @@ var Xt = /* @__PURE__ */ new Set([
 		let { wasFree: t } = this._adjusting, n = this._deviceCameraKey(), r;
 		if (e === "save") {
 			let e = this._view?.captureView?.()?.camera;
-			r = W(globalThis.localStorage, n, e) ? "View saved on this device" : "Could not save the view on this device";
-		} else e === "forget" && (W(globalThis.localStorage, n, void 0), r = "Back to the view's framing");
+			r = G(globalThis.localStorage, n, e) ? "View saved on this device" : "Could not save the view on this device";
+		} else e === "forget" && (G(globalThis.localStorage, n, void 0), r = "Back to the view's framing");
 		this._adjusting = null, this._openAsLeft = !1, this._adjustBar?.remove(), this._adjustBar = null, this.toggleAttribute("adjusting", !1), this._view?.setInteractive(t), e !== "save" && this._view?.reset(), this._cameraMoved = !1, this._keepsCamera() && this._noteCamera(), this._syncCameraButtons(), this._positionButtons?.(), r && this._notice(r);
 	}
 	_notice(e) {
 		if (!this._container) return;
 		clearTimeout(this._noticeTimer), this._noticeToast?.remove();
 		let t = document.createElement("div");
-		t.className = "undo-toast notice-toast", t.setAttribute("role", "status"), t.innerHTML = "<span></span>", t.querySelector("span").textContent = e, this._container.append(t), this._noticeToast = t, this._noticeTimer = setTimeout(() => t.remove(), 3e3);
+		t.className = "notice-toast", t.setAttribute("role", "status"), t.innerHTML = "<span></span>", t.querySelector("span").textContent = e, this._container.append(t);
+		let n = this._controlsBounds();
+		n && (t.style.bottom = `${Math.round(n.above)}px`), this._noticeToast = t, this._noticeTimer = setTimeout(() => t.remove(), 3e3);
 	}
 	_setCameraMovement(e) {
 		this._cameraFree = !!e, this._cameraTouched = !0, this._view?.setInteractive(this._cameraFree), this._syncCameraButtons();
@@ -2573,7 +2597,7 @@ var Xt = /* @__PURE__ */ new Set([
 			let s = n(this._config.markers, r.id);
 			a.style.setProperty("--marker-size", s.size + "px"), a.setAttribute("aria-label", r.type === "light" ? `Toggle ${o}. Hold, or press Shift+Enter, for more info.` : `Control ${o}`), a.title = r.type === "light" ? `${o}: click to toggle, hold for more info` : `${o}: value controls`;
 			let l = S(s, r, !1), u = l || S(s, r, !0), d = document.createElement(r.type === "climate" && !u ? "span" : "ha-state-icon");
-			r.type === "climate" && !u && (d.className = "fixture-ac-icon"), l && (d.icon = l), d.setAttribute("aria-hidden", "true"), d.innerHTML = Yt(r, l), d.dataset.glyph = l || "";
+			r.type === "climate" && !u && (d.className = "fixture-ac-icon"), l && (d.icon = l), d.setAttribute("aria-hidden", "true"), d.innerHTML = $t(r, l), d.dataset.glyph = l || "";
 			let f = document.createElement("span");
 			if (f.className = "fixture-state", f.setAttribute("aria-hidden", "true"), f.hidden = !s.show_label, a.append(d), s.placement === "tray") {
 				let e = document.createElement("span");
@@ -2581,13 +2605,13 @@ var Xt = /* @__PURE__ */ new Set([
 			}
 			a.append(f);
 			let p, m, h = !1, g = () => {
-				clearTimeout(p), m = null, V(a, !1);
+				clearTimeout(p), m = null, H(a, !1);
 			};
-			a.onpointerdown = (e) => {
+			a.ownFeel = !0, a.onpointerdown = (e) => {
 				if (e.button !== 0) return;
-				h = !1, m = [e.clientX, e.clientY], a.setPointerCapture(e.pointerId), V(a, !0);
+				h = !1, m = [e.clientX, e.clientY], a.setPointerCapture(e.pointerId), H(a, !0);
 				let t = () => {
-					h = !0, V(a, !1), this._pick(r.id);
+					h = !0, H(a, !1), V("medium"), this._pick(r.id);
 				};
 				p = setTimeout(() => {
 					this._loading ? p = setTimeout(t, 60) : t();
@@ -2597,7 +2621,7 @@ var Xt = /* @__PURE__ */ new Set([
 			}, a.onpointerup = g, a.onpointercancel = () => {
 				h = !0, g();
 			}, a.onlostpointercapture = g, a.oncontextmenu = (e) => e.preventDefault(), a.onclick = () => {
-				h || this._toggle(r.id), h = !1;
+				h || (V("light"), this._toggle(r.id)), h = !1;
 			}, a.setAttribute("aria-keyshortcuts", "Shift+Enter F2"), a.onkeydown = (e) => {
 				(e.key === "F2" || e.shiftKey && e.key === "Enter") && (e.preventDefault(), this._pick(r.id));
 			}, s.visible && (s.placement === "tray" ? t : e).append(a);
@@ -2622,13 +2646,13 @@ var Xt = /* @__PURE__ */ new Set([
 				e.className = "custom-text", n.className = "custom-name", n.setAttribute("aria-hidden", "true"), n.hidden = !t.show_name, e.append(n, s), t.display === "chip" && i.append(a), i.append(e);
 			}
 			let c, l, u = !1, d = () => {
-				clearTimeout(c), l = null, V(i, !1);
+				clearTimeout(c), l = null, H(i, !1);
 			};
-			i.onpointerdown = (e) => {
+			i.ownFeel = !0, i.onpointerdown = (e) => {
 				if (e.button !== 0) return;
-				u = !1, l = [e.clientX, e.clientY], i.setPointerCapture(e.pointerId), V(i, !0);
+				u = !1, l = [e.clientX, e.clientY], i.setPointerCapture(e.pointerId), H(i, !0);
 				let n = () => {
-					u = !0, V(i, !1), this._moreInfo(t.entity);
+					u = !0, H(i, !1), V("medium"), this._moreInfo(t.entity);
 				};
 				c = setTimeout(() => {
 					this._loading ? c = setTimeout(n, 60) : n();
@@ -2638,7 +2662,7 @@ var Xt = /* @__PURE__ */ new Set([
 			}, i.onpointerup = d, i.onpointercancel = () => {
 				u = !0, d();
 			}, i.onlostpointercapture = d, i.oncontextmenu = (e) => e.preventDefault(), i.onclick = () => {
-				u || this._tapCustom(n), u = !1;
+				u || (V("light"), this._tapCustom(n)), u = !1;
 			}, i.setAttribute("aria-keyshortcuts", "Shift+Enter F2"), i.onkeydown = (e) => {
 				(e.key === "F2" || e.shiftKey && e.key === "Enter") && (e.preventDefault(), this._moreInfo(t.entity));
 			}, e.append(i);
@@ -2667,7 +2691,7 @@ var Xt = /* @__PURE__ */ new Set([
 			await this._hass.callService(n.domain, n.service, { entity_id: t.entity });
 		} catch {
 			let e = document.createElement("div");
-			e.className = "fixture-feedback", e.setAttribute("role", "alert"), e.textContent = "Could not change it. Try again.", this._container.append(e);
+			e.className = "fixture-feedback", e.setAttribute("role", "alert"), e.textContent = "Could not change it. Try again.", this._container.append(e), V("failure");
 		} finally {
 			this._pendingCustom.delete(e), i?.removeAttribute("aria-busy");
 		}
@@ -2719,7 +2743,7 @@ var Xt = /* @__PURE__ */ new Set([
 		let t = this._knownShades();
 		if (t) return t.includes(e.id);
 		let n = this._hass?.states?.[this._panelModel?.bindings?.[e.id]];
-		return Xt.has(n?.attributes?.device_class);
+		return tn.has(n?.attributes?.device_class);
 	}
 	_shadeKey(e = this._panelModel) {
 		return e?.id && `three-d-rooms:shades:${e.id}`;
@@ -2742,7 +2766,7 @@ var Xt = /* @__PURE__ */ new Set([
 		return this._model || this._earlyModel;
 	}
 	_showEarlyPanels({ model: e, configured: t, floors: n, views: r }) {
-		!this._preview && e?.controls && (!this._view || this.hasAttribute("picture-ready")) && (this._earlyModel = Lt(r || [], t || e, this._floor), this._goLive({
+		!this._preview && e?.controls && (!this._view || this.hasAttribute("picture-ready")) && (this._earlyModel = Bt(r || [], t || e, this._floor), this._goLive({
 			floors: n,
 			views: r
 		}), !(this._standIn || this._view) && (this._earlyStates(), this._buildLightPanel()));
@@ -2780,8 +2804,8 @@ var Xt = /* @__PURE__ */ new Set([
 	}
 	_buildLightPanel() {
 		if (this._panelRooms = {
-			light: this._config?.light_panel === !1 ? [] : Y(this._panelModel),
-			shade: this._config?.shade_panel === !1 ? [] : Gt(this._panelModel, "shade", (e) => this._isShade(e))
+			light: this._config?.light_panel === !1 ? [] : X(this._panelModel),
+			shade: this._config?.shade_panel === !1 ? [] : Jt(this._panelModel, "shade", (e) => this._isShade(e))
 		}, this._view?.fixtures && !this._standIn && this._model && !this._model.focusRoom && this._rememberShades(this._panelRooms.shade.flatMap((e) => e.lights.map((e) => e.id))), !this._preview) for (let e of Object.keys(this._panelRooms)) this._panelRooms[e] = this._panelRooms[e].map((e) => ({
 			...e,
 			lights: e.lights.filter((e) => e.entityId)
@@ -2846,7 +2870,7 @@ var Xt = /* @__PURE__ */ new Set([
 		this._lightPanel = n, this._container.append(n), this._syncLightPanel();
 	}
 	_confirmAllLights() {
-		let { on: e, available: t } = X(Z(this._rooms || []), this._lightStates || /* @__PURE__ */ new Map()), n = e === 0, r = this._panelWords(), i = (e) => e === 1 ? r.one : r.noun;
+		let { on: e, available: t } = Z(Q(this._rooms || []), this._lightStates || /* @__PURE__ */ new Map()), n = e === 0, r = this._panelWords(), i = (e) => e === 1 ? r.one : r.noun;
 		this._dialog?.remove();
 		let a = document.createElement("dialog");
 		return this._dialog = a, a.className = "confirm-all-lights", a.innerHTML = "<form method=\"dialog\"><h2></h2><p></p><div style=\"display:flex;gap:8px;justify-content:flex-end;margin-top:16px\"><button value=\"cancel\" autofocus>Cancel</button><button value=\"ok\" class=\"confirm\"></button></div></form>", a.querySelector("h2").textContent = `${n ? r.turnOn : r.turnOff} all ${r.noun}?`, a.querySelector("p").textContent = n ? `This will ${r.turnOn.toLowerCase()} ${t} ${i(t)} in ${this._rooms.length === 1 ? this._rooms[0].title : "every room shown"}. Hidden devices are not changed.` : `This will ${r.turnOff.toLowerCase()} the ${e} ${i(e)} that ${e === 1 ? "is" : "are"} ${r.on}. Hidden devices are not changed.`, a.querySelector(".confirm").textContent = n ? `${r.turnOn} all` : `${r.turnOff} all`, this.shadowRoot.append(a), new Promise((e) => {
@@ -2861,12 +2885,12 @@ var Xt = /* @__PURE__ */ new Set([
 	_syncLightPanel(e = this._lightStates) {
 		let t = this._lightPanel;
 		if (!t || !e) return;
-		let n = this._panelWords(), r = J[this._panelKind || "light"].isOn, i = Z(this._rooms), a = X(i, e), o = t.querySelector("h2 [role=\"switch\"]");
+		let n = this._panelWords(), r = Y[this._panelKind || "light"].isOn, i = Q(this._rooms), a = Z(i, e), o = t.querySelector("h2 [role=\"switch\"]");
 		t.querySelector("h2 .light-room-count").textContent = a.available ? `${a.on} ${n.on}` : "", o.setAttribute("aria-checked", String(a.on > 0)), o.disabled = !a.available || !this._preview && !i.entities.length, o.title = `${a.on ? n.turnOff : n.turnOn} all ${n.noun}`;
 		for (let i of this._rooms) {
 			let a = [...t.querySelectorAll("[data-room]")].find((e) => e.dataset.room === i.id);
 			if (!a) continue;
-			let o = X(i, e);
+			let o = Z(i, e);
 			a.querySelector(".light-room-count").textContent = o.available ? `${o.on} of ${o.available} ${n.on}` : i.entities.length || this._preview ? "Unavailable" : "Not connected";
 			let s = a.querySelector("[data-room-switch]");
 			s.setAttribute("aria-checked", String(o.on > 0)), s.disabled = !o.available || !this._preview && !i.entities.length, s.title = `${o.on ? n.turnOff : n.turnOn} all ${i.title} ${n.noun}`;
@@ -2891,14 +2915,14 @@ var Xt = /* @__PURE__ */ new Set([
 		}
 	}
 	async _toggleShade(e) {
-		let t = this._lightStates || /* @__PURE__ */ new Map(), n = J.shade.isOn(t.get(e) || {}), r = this._panelModel;
+		let t = this._lightStates || /* @__PURE__ */ new Map(), n = Y.shade.isOn(t.get(e) || {}), r = this._panelModel;
 		if (this._preview) {
 			this._previewStates.set(e, { position: n ? 0 : 100 }), this._states();
 			return;
 		}
 		let i = r.bindings[e], a = this._hass.states?.[i];
 		if (!i?.startsWith("cover.") || !a || ["unavailable", "unknown"].includes(a.state)) return;
-		let o = Q([i], this._hass.states);
+		let o = Xt([i], this._hass.states);
 		try {
 			await this._hass.callService("cover", n ? "close_cover" : "open_cover", { entity_id: i }), this._offerUndo(() => `${c(r.controls.find((t) => t.id === e) || {}, "Shade")} ${n ? "closed" : "opened"}`, o);
 		} catch {
@@ -2922,40 +2946,59 @@ var Xt = /* @__PURE__ */ new Set([
 			this._panelFeedback(`Could not dim ${e.label}. Try again.`);
 		}
 	}
-	_offerUndo(e, t, { holdTip: n = !1 } = {}) {
-		if (t?.length && this._container) try {
-			if (typeof e == "function" && (e = e()), clearTimeout(this._undoTimer), this._undoToast?.remove(), !t?.length) return;
-			let r = document.createElement("div");
-			if (r.className = "undo-toast", r.setAttribute("role", "status"), r.innerHTML = "<span></span><button type=\"button\">Undo</button>", r.querySelector("span").textContent = e, n && lt(globalThis.localStorage)) {
-				let e = document.createElement("small");
-				e.className = "undo-tip", e.textContent = "Tip: hold an icon for its details", r.querySelector("span").append(e), r.dataset.tip = "true";
-			}
-			let i = () => {
-				clearTimeout(this._undoTimer), r.remove(), this._undoToast === r && (this._undoToast = null);
-			};
-			r.querySelector("button").onclick = async () => {
-				i();
+	_offerUndo(e, t) {
+		if (this._container) try {
+			if (this._closeUndo(), !t?.length) return;
+			typeof e == "function" && (e = e());
+			let n = document.createElement("div");
+			n.className = "undo-offer", n.setAttribute("role", "status"), n.innerHTML = "<span class=\"undo-what\"></span><button type=\"button\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10a6 6 0 0 1 0 12h-3\"/></svg><span>Undo</span></button>", n.querySelector(".undo-what").textContent = e;
+			let r = n.querySelector("button");
+			r.title = e, r.setAttribute("aria-label", `Undo: ${e}`), r.onclick = async () => {
+				this._closeUndo();
 				try {
-					await Promise.all(qt(t).map((e) => this._hass.callService(...e)));
+					await Promise.all(Zt(t).map((e) => this._hass.callService(...e)));
 				} catch {
 					this._panelFeedback("Could not undo. Try again.");
 				}
-			}, this._undoToast = r, this._container.append(r), this._undoTimer = setTimeout(i, 6e3);
+			}, this._undoOffer = n, this._container.append(n), this._placeUndo(n), this._undoTimer = setTimeout(() => this._closeUndo(), en);
 		} catch {
-			this._undoToast = null;
+			this._closeUndo();
 		}
+	}
+	_teachHold() {
+		try {
+			ft(globalThis.localStorage) && this._notice("Tip: hold an icon for its details");
+		} catch {}
+	}
+	_closeUndo() {
+		clearTimeout(this._undoTimer), this._undoOffer?.remove(), this._undoOffer = null;
+	}
+	_controlsBounds() {
+		let e = this._controls?.getBoundingClientRect?.(), t = this._container?.getBoundingClientRect?.();
+		if (!e || !t) return null;
+		let n = [...this._controls.children].map((e) => e.getBoundingClientRect()).filter((e) => e.width), r = Math.max(e.bottom, ...n.map((e) => e.bottom)), i = Math.min(e.bottom, ...n.map((e) => e.top)), a = n.filter((e) => e.bottom > r - 22);
+		return {
+			left: e.left - t.left,
+			free: Math.min(e.right, ...a.map((e) => e.left)) - e.left - 6,
+			level: t.bottom - r,
+			above: t.bottom - i + 8
+		};
+	}
+	_placeUndo(e) {
+		let t = this._controlsBounds();
+		t && (e.style.left = `${Math.round(t.left)}px`, e.style.bottom = `${Math.round(t.level)}px`, !(e.offsetWidth <= t.free) && (e.dataset.small = "", !(e.offsetWidth <= t.free) && (delete e.dataset.small, e.style.bottom = `${Math.round(t.above)}px`)));
 	}
 	_panelFeedback(e) {
 		this.shadowRoot.querySelector(".fixture-feedback")?.remove();
 		let t = document.createElement("div");
-		t.className = "fixture-feedback", t.setAttribute("role", "alert"), t.textContent = e, this._container.append(t), setTimeout(() => t.remove(), 5e3);
+		t.className = "fixture-feedback", t.setAttribute("role", "alert"), t.textContent = e, this._container.append(t), V("failure"), setTimeout(() => t.remove(), 5e3);
 	}
 	async _toggleRoomLights(e, t) {
-		let n = t || (e === "" ? this._rooms?.length && Z(this._rooms) : this._rooms?.find((t) => t.id === e));
+		let n = t || (e === "" ? this._rooms?.length && Q(this._rooms) : this._rooms?.find((t) => t.id === e));
 		if (!n || this._pendingRooms.has(e)) return;
 		let r = this._lightStates || /* @__PURE__ */ new Map(), i = this._panelWords(n.kind);
 		if (this._preview) {
-			let e = X(n, r).on === 0;
+			let e = Z(n, r).on === 0;
 			for (let t of n.lights) {
 				if (n.kind === "shade") {
 					this._previewStates.set(t.id, { position: e ? 100 : 0 });
@@ -2974,14 +3017,18 @@ var Xt = /* @__PURE__ */ new Set([
 			this._states();
 			return;
 		}
-		let { calls: a, turnOn: o } = Kt(n, r, this._hass.states);
+		let { calls: a, turnOn: o } = Yt(n, r, this._hass.states);
 		if (!a.length) return;
-		let s = Q(a.flatMap(([, , e]) => e.entity_id), this._hass.states);
+		let s = Xt(a.flatMap(([, , e]) => e.entity_id), this._hass.states);
 		this._pendingRooms.add(e);
 		let c = [...this._lightPanel?.querySelectorAll("[data-room-switch]") || []].find((t) => t.dataset.roomSwitch === e);
 		c?.setAttribute("aria-busy", "true"), this.shadowRoot.querySelector(".fixture-feedback")?.remove();
 		try {
-			await Promise.all(a.map((e) => this._hass.callService(...e))), this._offerUndo(() => {
+			if (await Promise.all(a.map((e) => this._hass.callService(...e))), s.length === 1 && n.kind !== "shade") {
+				this._closeUndo();
+				return;
+			}
+			this._offerUndo(() => {
 				let t = s.length;
 				return `${t === 1 ? n.lights.find((e) => this._panelModel?.bindings?.[e.id] === s[0].entityId)?.label || `1 ${i.one}` : `${e ? `${n.title} ` : ""}${t} ${i.noun}`} ${o ? n.kind === "shade" ? "opened" : "turned on" : n.kind === "shade" ? "closed" : "turned off"}`;
 			}, s);
@@ -3050,7 +3097,7 @@ var Xt = /* @__PURE__ */ new Set([
 				y: parseFloat(e.style.top) + t / 2,
 				r: t / 2
 			};
-		}), i = ut(r), a = e.querySelector(".icon-leaders"), o = [];
+		}), i = pt(r), a = e.querySelector(".icon-leaders"), o = [];
 		i.forEach(({ dx: e, dy: t }, i) => {
 			if (Math.hypot(e, t) < 2) return;
 			n[i].style.translate = `${e}px ${t}px`;
@@ -3073,13 +3120,13 @@ var Xt = /* @__PURE__ */ new Set([
 	_syncSummary() {
 		let e = this._summary;
 		if (!e) return;
-		let t = this._config?.summary === !1 || this._preview || this._focus || !this._model || !this._hass ? [] : _t(this._model, this._hass.states, this._summaryExtras());
+		let t = this._config?.summary === !1 || this._preview || this._focus || !this._model || !this._hass ? [] : bt(this._model, this._hass.states, this._summaryExtras());
 		e.hidden = !t.length;
 		let n = JSON.stringify(t);
 		if (e.dataset.key === n) return this._placeSummary();
 		e.dataset.key = n, e.replaceChildren(...t.map((e) => {
 			let t = document.createElement("button");
-			t.type = "button", t.dataset.kind = e.kind, e.tone && (t.dataset.tone = e.tone), t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${en(e)}</svg><span></span>`, t.querySelector("span").textContent = e.text;
+			t.type = "button", t.dataset.kind = e.kind, e.tone && (t.dataset.tone = e.tone), t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${on(e)}</svg><span></span>`, t.querySelector("span").textContent = e.text;
 			let n = e.kind === "light";
 			return t.title = n ? "Show the lights of each room" : e.ids.length === 1 ? "Open its details" : e.text, t.onclick = () => {
 				n ? this._panelButtons?.light?.hidden || this._setLightPanel("light") : e.ids[0]?.startsWith("entity:") ? this._moreInfo(e.ids[0].slice(7)) : e.ids.length === 1 && this._pick(e.ids[0]);
@@ -3144,7 +3191,6 @@ var Xt = /* @__PURE__ */ new Set([
 		this._pendingToggles.add(e);
 		let a = [...this.shadowRoot.querySelectorAll("[data-control]")].find((t) => t.dataset.control === e);
 		a?.setAttribute("aria-busy", "true"), this.shadowRoot.querySelector(".fixture-feedback")?.remove();
-		let o = Q([r], this._hass.states);
 		try {
 			let e = r.split(".")[0];
 			await this._hass.callService([
@@ -3152,10 +3198,10 @@ var Xt = /* @__PURE__ */ new Set([
 				"switch",
 				"input_boolean",
 				"fan"
-			].includes(e) ? e : "homeassistant", "toggle", { entity_id: r }), this._offerUndo(() => `${c(n, "Light")} turned ${i.state === "on" ? "off" : "on"}`, o, { holdTip: !0 });
+			].includes(e) ? e : "homeassistant", "toggle", { entity_id: r }), this._closeUndo(), this._teachHold();
 		} catch {
 			let e = document.createElement("div");
-			e.className = "fixture-feedback", e.setAttribute("role", "alert"), e.textContent = "Could not change the light. Try again.", this._container.append(e);
+			e.className = "fixture-feedback", e.setAttribute("role", "alert"), e.textContent = "Could not change the light. Try again.", this._container.append(e), V("failure");
 		} finally {
 			this._pendingToggles.delete(e), a?.removeAttribute("aria-busy");
 		}
@@ -3514,7 +3560,7 @@ var Xt = /* @__PURE__ */ new Set([
 			if (l) {
 				l.hass = this._hass, l.stateObj = o.stateObj;
 				let e = S(n(this._config.markers, r), i, o.active);
-				l.icon !== e && (l.icon = e), (l.dataset.glyph ?? "") !== (e || "") && (l.innerHTML = Yt(i, e), l.dataset.glyph = e || "");
+				l.icon !== e && (l.icon = e), (l.dataset.glyph ?? "") !== (e || "") && (l.innerHTML = $t(i, e), l.dataset.glyph = e || "");
 			}
 			t.querySelector(".fixture-state").textContent = o.badge, i.type === "vacuum" && this._vacuumActivity(t, i);
 		}
@@ -3567,10 +3613,10 @@ var Xt = /* @__PURE__ */ new Set([
 		}), n?.data;
 	}
 };
-customElements.get("three-d-rooms-card") ? customElements.get("three-d-rooms-card") !== nn && console.warn("3D Rooms: an older 3D Rooms card was loaded before this one, so dashboards use it. Remove the 3D Rooms entry from Settings → Dashboards → Resources (Home Assistant Repairs offers to), then reload.") : customElements.define("three-d-rooms-card", nn), window.customCards = window.customCards || [], window.customCards.some((e) => e.type === "three-d-rooms-card") || window.customCards.push({
+customElements.get("three-d-rooms-card") ? customElements.get("three-d-rooms-card") !== cn && console.warn("3D Rooms: an older 3D Rooms card was loaded before this one, so dashboards use it. Remove the 3D Rooms entry from Settings → Dashboards → Resources (Home Assistant Repairs offers to), then reload.") : customElements.define("three-d-rooms-card", cn), window.customCards = window.customCards || [], window.customCards.some((e) => e.type === "three-d-rooms-card") || window.customCards.push({
 	type: "three-d-rooms-card",
 	name: "3D Rooms",
 	description: "Your room in perspective, with live lighting and controls on the modeled fixtures.",
 	preview: !0
 });
-export { nn as ThreeDRoomsCard };
+export { cn as ThreeDRoomsCard };

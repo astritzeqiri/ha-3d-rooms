@@ -1,3 +1,9 @@
+## 0.65.0
+
+- **Undo is a small button now.** After switching several lights, or moving a shade, it shows for 6 seconds beside the bottom buttons instead of as a box over them. One light shows no message any more: tap it again to undo.
+- **Taps can be felt.** A light vibration for buttons and icons, a stronger one when holding an icon opens its details, and an error vibration when something could not be done. In the 3D Rooms iOS app this needs build 17 or newer; browsers that cannot vibrate stay as they were.
+- **Short messages sit above the bottom buttons** on phones, also where the buttons take two rows. The tip about holding an icon still shows for the first few taps.
+
 ## 0.64.0
 
 - **In the iOS app, lights and other items work while the room is still loading** (app build 16 or newer). The app shows its picture of the room with the live icons on it: tap to switch, hold for the controls, or open the Lights and Shades panels. Choosing a floor or a room meanwhile opens it as soon as the 3D room is ready. The first opening after this update still waits once, while the icons' places are saved.

@@ -979,8 +979,42 @@ function ve({ resolver: e, registryIcon: t = () => void 0, iconFor: n }) {
 	}
 	customElements.define("ha-state-icon", r);
 }
+// dashboard/haptics.mjs
+var ye = "button,a[href],input,select,summary,[role=button],[role=slider],[role=switch]";
+function be(e) {
+	try {
+		globalThis.dispatchEvent(new CustomEvent("haptic", { detail: e }));
+	} catch {}
+}
+function xe(e, t) {
+	for (let n of e) {
+		if (n === t) return null;
+		if (n.matches?.(ye)) return n;
+	}
+	return null;
+}
+function Se(e) {
+	let t = null;
+	e.addEventListener("pointerdown", (n) => t = xe(n.composedPath(), e), !0), e.addEventListener("click", (n) => {
+		if (n.felt) return;
+		let r = xe(n.composedPath(), e);
+		!r || n.detail && t !== r || (n.felt = !0, r.ownFeel || be("light"));
+	});
+}
+var Ce = {
+	light: 10,
+	medium: 20,
+	failure: [
+		20,
+		60,
+		20
+	]
+};
+function we(e, t = globalThis.navigator) {
+	Ce[e] && t?.vibrate?.(Ce[e]);
+}
 // dashboard/more-info-icons.mjs
-var ye = {
+var Te = {
 	cog: "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z",
 	dots: "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z",
 	devices: "M3 6H21V4H3C1.9 4 1 4.9 1 6V18C1 19.1 1.9 20 3 20H7V18H3V6M13 12H9V13.78C8.39 14.33 8 15.11 8 16C8 16.89 8.39 17.67 9 18.22V20H13V18.22C13.61 17.67 14 16.88 14 16S13.61 14.33 13 13.78V12M11 17.5C10.17 17.5 9.5 16.83 9.5 16S10.17 14.5 11 14.5 12.5 15.17 12.5 16 11.83 17.5 11 17.5M22 8H16C15.5 8 15 8.5 15 9V19C15 19.5 15.5 20 16 20H22C22.5 20 23 19.5 23 19V9C23 8.5 22.5 8 22 8M21 18H17V10H21V18Z",
@@ -1054,13 +1088,13 @@ var ye = {
 	battery: "M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z",
 	batterycharging: "M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.66C6,21.4 6.6,22 7.33,22H16.66C17.4,22 18,21.4 18,20.67V5.33C18,4.6 17.4,4 16.67,4M11,20V14.5H9L13,7V12.5H15",
 	map: "M20.5,3L20.34,3.03L15,5.1L9,3L3.36,4.9C3.15,4.97 3,5.15 3,5.38V20.5A0.5,0.5 0 0,0 3.5,21L3.66,20.97L9,18.9L15,21L20.64,19.1C20.85,19.03 21,18.85 21,18.62V3.5A0.5,0.5 0 0,0 20.5,3M10,5.47L14,6.87V18.53L10,17.13V5.47M5,6.46L8,5.45V17.15L5,18.31V6.46M19,17.54L16,18.55V6.86L19,5.7V17.54Z"
-}, be = ".sheet-grab{display:none}@media (max-width:600px){.sheet-grab{display:block;flex-shrink:0;width:36px;height:4px;margin:8px auto 0;border-radius:2px;background:currentColor;opacity:.3}}dialog.sheet-dragging{transition:none!important}dialog.sheet-settling{transition:transform .22s cubic-bezier(.2,.8,.2,1)}", xe = "input, select, textarea, [role=slider]";
-function Se(e) {
+}, Ee = ".sheet-grab{display:none}@media (max-width:600px){.sheet-grab{display:block;flex-shrink:0;width:36px;height:4px;margin:8px auto 0;border-radius:2px;background:currentColor;opacity:.3}}dialog.sheet-dragging{transition:none!important}dialog.sheet-settling{transition:transform .22s cubic-bezier(.2,.8,.2,1)}", De = "input, select, textarea, [role=slider]";
+function Oe(e) {
 	let t = e.createElement("div");
 	return t.className = "sheet-grab", t.setAttribute("aria-hidden", "true"), t;
 }
-function Ce(e, { close: t = () => e.close(), top: n = ".sheet-grab", ownDrag: r = "" } = {}) {
-	let i = e.ownerDocument.defaultView, a = () => i?.matchMedia?.("(max-width:600px)").matches, o = r ? `${xe}, ${r}` : xe, s = (t) => {
+function ke(e, { close: t = () => e.close(), top: n = ".sheet-grab", ownDrag: r = "" } = {}) {
+	let i = e.ownerDocument.defaultView, a = () => i?.matchMedia?.("(max-width:600px)").matches, o = r ? `${De}, ${r}` : De, s = (t) => {
 		for (let n = t; n && n !== e; n = n.parentElement) if (n.scrollTop > 0) return !0;
 		return !1;
 	}, c = null, l = (t) => e.style.setProperty("transform", t ? `translateY(${t}px)` : "");
@@ -1099,23 +1133,23 @@ function Ce(e, { close: t = () => e.close(), top: n = ".sheet-grab", ownDrag: r 
 	e.addEventListener("touchend", u), e.addEventListener("touchcancel", u);
 }
 // shared/light.mjs
-var we = [
+var Ae = [
 	"hs",
 	"xy",
 	"rgb",
 	"rgbw",
 	"rgbww"
 ];
-function Te(e) {
+function je(e) {
 	let t = e?.attributes || {}, n = t.supported_color_modes || [], r = e?.entity_id?.startsWith("light."), i = Number.isFinite(t.min_color_temp_kelvin) ? t.min_color_temp_kelvin : 2e3, a = Number.isFinite(t.max_color_temp_kelvin) ? t.max_color_temp_kelvin : 6535;
 	return {
 		brightness: !!r && n.some((e) => [
 			"brightness",
 			"color_temp",
 			"white",
-			...we
+			...Ae
 		].includes(e)),
-		color: !!r && n.some((e) => we.includes(e)),
+		color: !!r && n.some((e) => Ae.includes(e)),
 		temperature: !!r && n.includes("color_temp") && i > 0 && a >= i,
 		minKelvin: i,
 		maxKelvin: a,
@@ -1123,7 +1157,7 @@ function Te(e) {
 		transition: !!r && !!(t.supported_features & 32)
 	};
 }
-function Ee(e) {
+function Me(e) {
 	let t = Math.max(1e3, Math.min(4e4, e)) / 100;
 	return [
 		t <= 66 ? 255 : 329.698727446 * (t - 60) ** -.1332047592,
@@ -1132,11 +1166,11 @@ function Ee(e) {
 	].map((e) => Math.round(Math.max(0, Math.min(255, e))));
 }
 // dashboard/more-info-model.mjs
-function De([e, t, n]) {
+function Ne([e, t, n]) {
 	let r = Math.max(e, t, n), i = r - Math.min(e, t, n), a = 0;
 	return i && (a = r === e ? (t - n) / i % 6 : r === t ? (n - e) / i + 2 : (e - t) / i + 4, a *= 60, a < 0 && (a += 360)), [Math.round(a), Math.round(r ? i / r * 100 : 0)];
 }
-function Oe([e, t], n = 1) {
+function Pe([e, t], n = 1) {
 	let r = t / 100 * n, i = r * (1 - Math.abs(e / 60 % 2 - 1)), a = n - r, [o, s, c] = e < 60 ? [
 		r,
 		i,
@@ -1168,7 +1202,7 @@ function Oe([e, t], n = 1) {
 		c
 	].map((e) => Math.round((e + a) * 255));
 }
-function ke(e, t = Date.now()) {
+function Fe(e, t = Date.now()) {
 	let n = Date.parse(e);
 	if (!Number.isFinite(n)) return "";
 	let r = Math.round((n - t) / 1e3);
@@ -1192,7 +1226,7 @@ function G(e, t = Date.now()) {
 	]) if (Math.abs(r) >= t) return i.format(Math.round(r / t), e);
 	return Math.abs(r) < 2 ? "just now" : i.format(r, "second");
 }
-function Ae(e, t) {
+function Ie(e, t) {
 	let n = ["garage", "gate"].includes(e) ? "garage" : e === "door" ? "door" : [
 		"blind",
 		"shade",
@@ -1200,7 +1234,7 @@ function Ae(e, t) {
 	].includes(e) ? "blinds" : "shutter";
 	return n === "door" ? t ? "doorOpen" : "doorClosed" : t ? `${n}Open` : n === "blinds" ? "blindsClosed" : n;
 }
-var je = /* @__PURE__ */ new Set([
+var Le = /* @__PURE__ */ new Set([
 	"friendly_name",
 	"icon",
 	"entity_picture",
@@ -1219,13 +1253,13 @@ var je = /* @__PURE__ */ new Set([
 	"access_token",
 	"frontend_stream_type"
 ]);
-function Me(e = {}) {
-	return Object.entries(e).filter(([e, t]) => !je.has(e) && t !== null && t !== "").slice(0, 14).map(([e, t]) => {
+function Re(e = {}) {
+	return Object.entries(e).filter(([e, t]) => !Le.has(e) && t !== null && t !== "").slice(0, 14).map(([e, t]) => {
 		let n = e.replace(/_/g, " ").replace(/^./, (e) => e.toUpperCase()), r = Array.isArray(t) && t.every((e) => typeof e != "object") ? t.join(", ") : typeof t == "object" ? JSON.stringify(t) : String(t);
 		return [n, r.length > 120 ? r.slice(0, 117) + "…" : r];
 	});
 }
-var Ne = [
+var ze = [
 	{
 		state: "armed_home",
 		service: "alarm_arm_home",
@@ -1269,32 +1303,32 @@ var Ne = [
 		feature: 0
 	}
 ];
-function Pe(e, t) {
+function Be(e, t) {
 	return e?.codeFormat ? t === "alarm_disarm" || e.codeArmRequired : !1;
 }
-function Fe(e) {
+function Ve(e) {
 	let t = e?.state, n = e?.attributes || {};
-	if (Ne.some((e) => e.state === t)) return t;
+	if (ze.some((e) => e.state === t)) return t;
 	let r = n.next_state || n.arm_mode;
-	return Ne.some((e) => e.state === r) ? r : void 0;
+	return ze.some((e) => e.state === r) ? r : void 0;
 }
-var K = (e) => Number.isFinite(e) ? e : void 0, Ie = /* @__PURE__ */ new Set(["unavailable", "unknown"]);
-function Le(e) {
+var K = (e) => Number.isFinite(e) ? e : void 0, He = /* @__PURE__ */ new Set(["unavailable", "unknown"]);
+function Ue(e) {
 	let t = e?.entity_id || "", n = t.split(".")[0], r = e?.attributes || {}, i = {
 		id: t,
 		domain: n,
 		name: r.friendly_name || t,
 		state: e?.state,
-		unavailable: !e || Ie.has(e.state),
-		changed: ke(e?.last_changed),
+		unavailable: !e || He.has(e.state),
+		changed: Fe(e?.last_changed),
 		since: G(e?.last_changed),
 		deviceClass: r.device_class,
-		attributes: Me(r),
+		attributes: Re(r),
 		controls: []
 	};
 	if (i.unavailable) return i;
 	if (n === "light") {
-		let t = Te(e);
+		let t = je(e);
 		i.controls.push({
 			kind: "toggle",
 			on: e.state === "on"
@@ -1320,7 +1354,7 @@ function Le(e) {
 			kind: "color",
 			key: "hs_color",
 			label: "Colour",
-			value: Array.isArray(r.hs_color) ? [r.hs_color[0], r.hs_color[1]] : De(Array.isArray(r.rgb_color) ? r.rgb_color : Ee(K(r.color_temp_kelvin) ?? 3e3))
+			value: Array.isArray(r.hs_color) ? [r.hs_color[0], r.hs_color[1]] : Ne(Array.isArray(r.rgb_color) ? r.rgb_color : Me(K(r.color_temp_kelvin) ?? 3e3))
 		}), t.effects.length && i.controls.push({
 			kind: "select",
 			key: "effect",
@@ -1373,15 +1407,15 @@ function Le(e) {
 			label: "Unlock"
 		}]
 	});
-	else if (n === "vacuum") i.controls.push(Re(e));
+	else if (n === "vacuum") i.controls.push(We(e));
 	else if (n === "alarm_control_panel") {
 		let t = Number.isFinite(r.supported_features) ? r.supported_features : 3;
 		i.controls.push({
 			kind: "alarm",
-			modes: Ne.filter((e) => !e.feature || t & e.feature),
+			modes: ze.filter((e) => !e.feature || t & e.feature),
 			codeFormat: r.code_format === "number" || r.code_format === "text" ? r.code_format : null,
 			codeArmRequired: r.code_arm_required !== !1,
-			mode: Fe(e)
+			mode: Ve(e)
 		});
 	} else if (n === "camera") i.controls.push({
 		kind: "camera",
@@ -1487,7 +1521,7 @@ var q = {
 	START: 8192,
 	CLEAN_AREA: 16384
 };
-function Re(e) {
+function We(e) {
 	let t = e?.attributes || {}, n = e?.state, r = Number.isFinite(t.supported_features) ? t.supported_features : 0, i = (e) => (r & e) !== 0, a = n === "unavailable", o = n === "cleaning" || n === "on", s = !i(q.STATE) && !i(q.START), c = [];
 	if (i(q.START) || i(q.PAUSE)) {
 		let e = !s && o && i(q.PAUSE);
@@ -1543,7 +1577,7 @@ function Re(e) {
 		battery: Number.isFinite(t.battery_level) ? t.battery_level : void 0
 	};
 }
-function ze(e, t, n) {
+function Ge(e, t, n) {
 	let { domain: r, id: i } = e;
 	if (t.kind === "toggle") return [
 		r === "light" || r === "switch" ? r : "homeassistant",
@@ -1634,27 +1668,27 @@ function ze(e, t, n) {
 	];
 	throw Error("Unknown control");
 }
-function Be(e, t) {
+function Ke(e, t) {
 	let n = encodeURIComponent(e), r = t ? `?token=${encodeURIComponent(t)}` : "";
 	return {
 		still: `/api/camera_proxy/${n}${r}`,
 		mjpeg: `/api/camera_proxy_stream/${n}${r}`
 	};
 }
-var Ve = (e) => typeof e == "string" && e ? e[0].toUpperCase() + e.slice(1).replace(/_/g, " ") : e, He = {
+var qe = (e) => typeof e == "string" && e ? e[0].toUpperCase() + e.slice(1).replace(/_/g, " ") : e, Je = {
 	ms: .001,
 	s: 1,
 	min: 60,
 	h: 3600,
 	d: 86400
 };
-function Ue(e, t) {
-	let n = Number(e) * (He[t] ?? NaN);
+function Ye(e, t) {
+	let n = Number(e) * (Je[t] ?? NaN);
 	if (!Number.isFinite(n)) return;
 	let r = Math.round(Math.abs(n)), i = Math.floor(r / 3600), a = Math.floor(r % 3600 / 60), o = r % 60, s = i ? `${i}h ${a}m` : a ? `${a}m ${o}s` : `${o}s`;
 	return n < 0 ? `-${s}` : s;
 }
-var We = {
+var Xe = {
 	battery_charging: ["Charging", "Not charging"],
 	connectivity: ["Connected", "Disconnected"],
 	door: ["Open", "Closed"],
@@ -1662,7 +1696,7 @@ var We = {
 	plug: ["Plugged in", "Unplugged"],
 	problem: ["Problem", "OK"],
 	running: ["Running", "Not running"]
-}, Ge = (e) => {
+}, Ze = (e) => {
 	let t = Number(e);
 	return Number.isFinite(t) && String(e).includes(".") ? String(Math.round(t * 100) / 100) : String(e);
 };
@@ -1712,17 +1746,17 @@ function J(e, { prefix: t = "", now: n = Date.now() } = {}) {
 		kind: "time",
 		value: o.slice(0, 5)
 	};
-	let u = Ve(o);
+	let u = qe(o);
 	if (i === "binary_sensor") {
-		let e = We[a.device_class];
+		let e = Xe[a.device_class];
 		u = e ? e[o === "on" ? 0 : 1] : o === "on" ? "On" : "Off";
-	} else u = (a.device_class === "timestamp" || i === "image") && Date.parse(o) ? G(o, n) || u : a.device_class === "duration" ? Ue(o, a.unit_of_measurement) ?? u : a.unit_of_measurement ? `${Ge(o)}${a.unit_of_measurement === "%" ? "" : " "}${a.unit_of_measurement}` : Ve(Ge(o));
+	} else u = (a.device_class === "timestamp" || i === "image") && Date.parse(o) ? G(o, n) || u : a.device_class === "duration" ? Ye(o, a.unit_of_measurement) ?? u : a.unit_of_measurement ? `${Ze(o)}${a.unit_of_measurement === "%" ? "" : " "}${a.unit_of_measurement}` : qe(Ze(o));
 	return {
 		...l,
 		value: u
 	};
 }
-function Ke(e, t) {
+function Qe(e, t) {
 	let n = { entity_id: e.id };
 	if (e.kind === "toggle") return [
 		e.domain,
@@ -1804,12 +1838,12 @@ Object.values({
 		capability: "locate"
 	}
 }).map((e) => e.capability);
-var qe = /^(switch|input_boolean|binary_sensor|fan)\./;
-function Je(e = [], t = {}, n = () => null, r = []) {
-	return e.filter((e) => !r.includes(e) && qe.test(e) && !n(e) && t?.[e]?.state === "on");
+var $e = /^(switch|input_boolean|binary_sensor|fan)\./;
+function et(e = [], t = {}, n = () => null, r = []) {
+	return e.filter((e) => !r.includes(e) && $e.test(e) && !n(e) && t?.[e]?.state === "on");
 }
 // shared/custom-entities.mjs
-var Ye = {
+var tt = {
 	temperature: "mdi:thermometer",
 	humidity: "mdi:water-percent",
 	timestamp: "mdi:clock-outline",
@@ -1827,7 +1861,7 @@ var Ye = {
 	occupancy: "mdi:home-account",
 	moisture: "mdi:water",
 	smoke: "mdi:smoke-detector"
-}, Xe = {
+}, nt = {
 	sensor: "mdi:eye",
 	binary_sensor: "mdi:checkbox-blank-circle-outline",
 	switch: "mdi:toggle-switch-variant",
@@ -1859,11 +1893,11 @@ var Ye = {
 	siren: "mdi:bullhorn",
 	update: "mdi:package-up"
 };
-function Ze(e, t) {
+function rt(e, t) {
 	let n = String(e || "").split(".")[0];
-	return Ye[t?.attributes?.device_class] || Xe[n] || "mdi:information-outline";
+	return tt[t?.attributes?.device_class] || nt[n] || "mdi:information-outline";
 }
-function Qe(e) {
+function it(e) {
 	let t = e?.entity_id || "";
 	return {
 		battery_charging: "mdi:battery-charging",
@@ -1875,16 +1909,16 @@ function Qe(e) {
 	}[e?.attributes?.device_class] || {
 		time: "mdi:clock-outline",
 		input_datetime: "mdi:clock-outline"
-	}[t.split(".")[0]] || Ze(t, e);
+	}[t.split(".")[0]] || rt(t, e);
 }
 // dashboard/vacuum-art.mjs
-var $e = "<svg viewBox=\"0 0 240 240\" xmlns=\"http://www.w3.org/2000/svg\" class=\"vacuum-svg\" ><circle cx=\"120\" cy=\"120\" r=\"110\" class=\"glow\" fill=\"var(--vacuum-color)\" opacity=\"0.06\" /><g class=\"vacuum-body-rotate\"><g class=\"vacuum-body\"><g class=\"brush brush-right\"><g class=\"brush-spokes\"><line x1=\"174\" y1=\"76\" x2=\"174\" y2=\"64\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"174\" y2=\"88\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"162\" y2=\"76\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"186\" y2=\"76\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /></g><circle cx=\"174\" cy=\"76\" r=\"2\" fill=\"var(--vacuum-color)\" opacity=\"0.5\" /></g><circle cx=\"120\" cy=\"120\" r=\"72\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" /><circle cx=\"120\" cy=\"120\" r=\"66\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"0.8\" opacity=\"0.2\" /><path d=\"M 60 94 A 68 68 0 0 1 180 94\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"3\" stroke-linecap=\"round\" class=\"bumper\" /><g class=\"nav-lines\" opacity=\"0.15\"><line x1=\"120\" y1=\"56\" x2=\"120\" y2=\"74\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /><line x1=\"88\" y1=\"63\" x2=\"96\" y2=\"78\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /><line x1=\"152\" y1=\"63\" x2=\"144\" y2=\"78\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /></g><circle cx=\"120\" cy=\"108\" r=\"14\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" class=\"lidar-housing\" /><circle cx=\"120\" cy=\"108\" r=\"9\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"0.8\" opacity=\"0.25\" /><circle cx=\"120\" cy=\"140\" r=\"8\" fill=\"var(--vacuum-color)\" opacity=\"0.08\" class=\"power-ring\" /><circle cx=\"120\" cy=\"140\" r=\"4\" fill=\"var(--vacuum-color)\" opacity=\"0.25\" class=\"power-dot\" /></g></g><g class=\"particles\"><circle class=\"particle p1\" cx=\"120\" cy=\"120\" r=\"2\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p2\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p3\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p4\" cx=\"120\" cy=\"120\" r=\"2\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p5\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p6\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p7\" cx=\"120\" cy=\"120\" r=\"1\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p8\" cx=\"120\" cy=\"120\" r=\"1\" fill=\"var(--vacuum-color)\" /></g><g class=\"dock-indicator\"><rect x=\"76\" y=\"188\" width=\"88\" height=\"28\" rx=\"8\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" /></g><g class=\"return-path\"><polygon points=\"120,220 110,206 130,206\" fill=\"var(--vacuum-color)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" stroke-linejoin=\"round\" opacity=\"0.55\" /></g></svg>", et = ".mi-vac-status{display: flex; align-items: center; justify-content: center;}.mi-vac-status .container{width: 200px; height: 200px; position: relative;}.mi-vac-status .vacuum-svg{width: 100%; height: 100%;}.mi-vac-status .particles,.mi-vac-status .dock-indicator,.mi-vac-status .return-path{opacity: 0; transition: opacity 400ms ease;}.mi-vac-status .cleaning .vacuum-body{animation: mi-vac-vacuum-wander 12s ease-in-out infinite; transform-origin: 120px 120px;}.mi-vac-status .cleaning .brush-right .brush-spokes{animation: mi-vac-brush-spin 0.6s linear infinite; transform-origin: 174px 76px;}.mi-vac-status .cleaning .particles{opacity: 1;}.mi-vac-status .cleaning .particle{animation: mi-vac-particle-suck 2.4s ease-in infinite; transform-origin: 120px 120px;}.mi-vac-status .cleaning .p1{animation-delay: 0s;}.mi-vac-status .cleaning .p2{animation-delay: -0.3s;}.mi-vac-status .cleaning .p3{animation-delay: -0.6s;}.mi-vac-status .cleaning .p4{animation-delay: -0.9s;}.mi-vac-status .cleaning .p5{animation-delay: -1.2s;}.mi-vac-status .cleaning .p6{animation-delay: -1.5s;}.mi-vac-status .cleaning .p7{animation-delay: -1.8s;}.mi-vac-status .cleaning .p8{animation-delay: -2.1s;}.mi-vac-status .cleaning .p1{--particle-x: -90px; --particle-y: -25px;}.mi-vac-status .cleaning .p2{--particle-x: 90px; --particle-y: 20px;}.mi-vac-status .cleaning .p3{--particle-x: -85px; --particle-y: 40px;}.mi-vac-status .cleaning .p4{--particle-x: 85px; --particle-y: -35px;}.mi-vac-status .cleaning .p5{--particle-x: -65px; --particle-y: 70px;}.mi-vac-status .cleaning .p6{--particle-x: 70px; --particle-y: -65px;}.mi-vac-status .cleaning .p7{--particle-x: -75px; --particle-y: -55px;}.mi-vac-status .cleaning .p8{--particle-x: 80px; --particle-y: 55px;}.mi-vac-status .cleaning .nav-lines{animation: mi-vac-nav-pulse 2s ease-in-out infinite;}.mi-vac-status .vacuum-body-rotate{transform-origin: 120px 120px; transform: rotate(0deg); transition: transform 600ms ease-in-out;}.mi-vac-status .returning .vacuum-body-rotate{transform: rotate(180deg);}.mi-vac-status .returning .vacuum-body{animation: mi-vac-returning-drift 3s ease-in-out infinite;}.mi-vac-status .returning .return-path{opacity: 1; animation: mi-vac-return-arrow 1.6s ease-in-out infinite; transform-origin: 120px 210px;}.mi-vac-status .returning .brush-right{opacity: 0.4;}.mi-vac-status .docked .dock-indicator{opacity: 1;}.mi-vac-status .docked .vacuum-body{opacity: 0.75;}.mi-vac-status .docked .glow{animation: mi-vac-docked-glow 4s ease-in-out infinite;}.mi-vac-status .docked .power-ring{animation: mi-vac-charge-pulse 2.5s ease-in-out infinite;}.mi-vac-status .docked .brush-right{opacity: 0.5;}.mi-vac-status .error .glow{animation: mi-vac-error-glow 1.8s ease-in-out infinite;}.mi-vac-status .idle .vacuum-body{opacity: 0.65;}.mi-vac-status .idle .brush-right{opacity: 0.4;}@keyframes mi-vac-vacuum-wander { 0% { transform: rotate(0deg) translate(0, 0); } 15% { transform: rotate(0deg) translate(0, -30px); } 25% { transform: rotate(0deg) translate(0, 0); } 32% { transform: rotate(-18deg) translate(0, 0); } 47% { transform: rotate(-18deg) translate(0, -28px); } 57% { transform: rotate(-18deg) translate(0, 0); } 63% { transform: rotate(12deg) translate(0, 0); } 78% { transform: rotate(12deg) translate(0, -25px); } 88% { transform: rotate(12deg) translate(0, 0); } 95% { transform: rotate(0deg) translate(0, 0); } 100% { transform: rotate(0deg) translate(0, 0); } }@keyframes mi-vac-brush-spin { to { transform: rotate(360deg); } }@keyframes mi-vac-particle-suck { 0% { opacity: 0; transform: translate(var(--particle-x), var(--particle-y)) scale(1.2); } 25% { opacity: 0.8; } 80% { opacity: 0; transform: translate( calc(var(--particle-x) * 0.82), calc(var(--particle-y) * 0.82) ) scale(0.6); } 100% { opacity: 0; transform: translate( calc(var(--particle-x) * 0.82), calc(var(--particle-y) * 0.82) ) scale(0.6); } }@keyframes mi-vac-nav-pulse { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.35; } }@keyframes mi-vac-returning-drift { 0%, 100% { transform: translateY(-6px); } 50% { transform: translateY(4px); } }@keyframes mi-vac-return-arrow { 0%, 100% { transform: translateY(-6px); opacity: 0.3; } 50% { transform: translateY(4px); opacity: 0.85; } }@keyframes mi-vac-docked-glow { 0%, 100% { opacity: 0.06; } 50% { opacity: 0.14; } }@keyframes mi-vac-charge-pulse { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.25; } }@keyframes mi-vac-error-glow { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.35; } }";
-function tt(e) {
+var at = "<svg viewBox=\"0 0 240 240\" xmlns=\"http://www.w3.org/2000/svg\" class=\"vacuum-svg\" ><circle cx=\"120\" cy=\"120\" r=\"110\" class=\"glow\" fill=\"var(--vacuum-color)\" opacity=\"0.06\" /><g class=\"vacuum-body-rotate\"><g class=\"vacuum-body\"><g class=\"brush brush-right\"><g class=\"brush-spokes\"><line x1=\"174\" y1=\"76\" x2=\"174\" y2=\"64\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"174\" y2=\"88\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"162\" y2=\"76\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"186\" y2=\"76\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /></g><circle cx=\"174\" cy=\"76\" r=\"2\" fill=\"var(--vacuum-color)\" opacity=\"0.5\" /></g><circle cx=\"120\" cy=\"120\" r=\"72\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" /><circle cx=\"120\" cy=\"120\" r=\"66\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"0.8\" opacity=\"0.2\" /><path d=\"M 60 94 A 68 68 0 0 1 180 94\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"3\" stroke-linecap=\"round\" class=\"bumper\" /><g class=\"nav-lines\" opacity=\"0.15\"><line x1=\"120\" y1=\"56\" x2=\"120\" y2=\"74\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /><line x1=\"88\" y1=\"63\" x2=\"96\" y2=\"78\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /><line x1=\"152\" y1=\"63\" x2=\"144\" y2=\"78\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /></g><circle cx=\"120\" cy=\"108\" r=\"14\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" class=\"lidar-housing\" /><circle cx=\"120\" cy=\"108\" r=\"9\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"0.8\" opacity=\"0.25\" /><circle cx=\"120\" cy=\"140\" r=\"8\" fill=\"var(--vacuum-color)\" opacity=\"0.08\" class=\"power-ring\" /><circle cx=\"120\" cy=\"140\" r=\"4\" fill=\"var(--vacuum-color)\" opacity=\"0.25\" class=\"power-dot\" /></g></g><g class=\"particles\"><circle class=\"particle p1\" cx=\"120\" cy=\"120\" r=\"2\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p2\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p3\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p4\" cx=\"120\" cy=\"120\" r=\"2\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p5\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p6\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p7\" cx=\"120\" cy=\"120\" r=\"1\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p8\" cx=\"120\" cy=\"120\" r=\"1\" fill=\"var(--vacuum-color)\" /></g><g class=\"dock-indicator\"><rect x=\"76\" y=\"188\" width=\"88\" height=\"28\" rx=\"8\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" /></g><g class=\"return-path\"><polygon points=\"120,220 110,206 130,206\" fill=\"var(--vacuum-color)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" stroke-linejoin=\"round\" opacity=\"0.55\" /></g></svg>", ot = ".mi-vac-status{display: flex; align-items: center; justify-content: center;}.mi-vac-status .container{width: 200px; height: 200px; position: relative;}.mi-vac-status .vacuum-svg{width: 100%; height: 100%;}.mi-vac-status .particles,.mi-vac-status .dock-indicator,.mi-vac-status .return-path{opacity: 0; transition: opacity 400ms ease;}.mi-vac-status .cleaning .vacuum-body{animation: mi-vac-vacuum-wander 12s ease-in-out infinite; transform-origin: 120px 120px;}.mi-vac-status .cleaning .brush-right .brush-spokes{animation: mi-vac-brush-spin 0.6s linear infinite; transform-origin: 174px 76px;}.mi-vac-status .cleaning .particles{opacity: 1;}.mi-vac-status .cleaning .particle{animation: mi-vac-particle-suck 2.4s ease-in infinite; transform-origin: 120px 120px;}.mi-vac-status .cleaning .p1{animation-delay: 0s;}.mi-vac-status .cleaning .p2{animation-delay: -0.3s;}.mi-vac-status .cleaning .p3{animation-delay: -0.6s;}.mi-vac-status .cleaning .p4{animation-delay: -0.9s;}.mi-vac-status .cleaning .p5{animation-delay: -1.2s;}.mi-vac-status .cleaning .p6{animation-delay: -1.5s;}.mi-vac-status .cleaning .p7{animation-delay: -1.8s;}.mi-vac-status .cleaning .p8{animation-delay: -2.1s;}.mi-vac-status .cleaning .p1{--particle-x: -90px; --particle-y: -25px;}.mi-vac-status .cleaning .p2{--particle-x: 90px; --particle-y: 20px;}.mi-vac-status .cleaning .p3{--particle-x: -85px; --particle-y: 40px;}.mi-vac-status .cleaning .p4{--particle-x: 85px; --particle-y: -35px;}.mi-vac-status .cleaning .p5{--particle-x: -65px; --particle-y: 70px;}.mi-vac-status .cleaning .p6{--particle-x: 70px; --particle-y: -65px;}.mi-vac-status .cleaning .p7{--particle-x: -75px; --particle-y: -55px;}.mi-vac-status .cleaning .p8{--particle-x: 80px; --particle-y: 55px;}.mi-vac-status .cleaning .nav-lines{animation: mi-vac-nav-pulse 2s ease-in-out infinite;}.mi-vac-status .vacuum-body-rotate{transform-origin: 120px 120px; transform: rotate(0deg); transition: transform 600ms ease-in-out;}.mi-vac-status .returning .vacuum-body-rotate{transform: rotate(180deg);}.mi-vac-status .returning .vacuum-body{animation: mi-vac-returning-drift 3s ease-in-out infinite;}.mi-vac-status .returning .return-path{opacity: 1; animation: mi-vac-return-arrow 1.6s ease-in-out infinite; transform-origin: 120px 210px;}.mi-vac-status .returning .brush-right{opacity: 0.4;}.mi-vac-status .docked .dock-indicator{opacity: 1;}.mi-vac-status .docked .vacuum-body{opacity: 0.75;}.mi-vac-status .docked .glow{animation: mi-vac-docked-glow 4s ease-in-out infinite;}.mi-vac-status .docked .power-ring{animation: mi-vac-charge-pulse 2.5s ease-in-out infinite;}.mi-vac-status .docked .brush-right{opacity: 0.5;}.mi-vac-status .error .glow{animation: mi-vac-error-glow 1.8s ease-in-out infinite;}.mi-vac-status .idle .vacuum-body{opacity: 0.65;}.mi-vac-status .idle .brush-right{opacity: 0.4;}@keyframes mi-vac-vacuum-wander { 0% { transform: rotate(0deg) translate(0, 0); } 15% { transform: rotate(0deg) translate(0, -30px); } 25% { transform: rotate(0deg) translate(0, 0); } 32% { transform: rotate(-18deg) translate(0, 0); } 47% { transform: rotate(-18deg) translate(0, -28px); } 57% { transform: rotate(-18deg) translate(0, 0); } 63% { transform: rotate(12deg) translate(0, 0); } 78% { transform: rotate(12deg) translate(0, -25px); } 88% { transform: rotate(12deg) translate(0, 0); } 95% { transform: rotate(0deg) translate(0, 0); } 100% { transform: rotate(0deg) translate(0, 0); } }@keyframes mi-vac-brush-spin { to { transform: rotate(360deg); } }@keyframes mi-vac-particle-suck { 0% { opacity: 0; transform: translate(var(--particle-x), var(--particle-y)) scale(1.2); } 25% { opacity: 0.8; } 80% { opacity: 0; transform: translate( calc(var(--particle-x) * 0.82), calc(var(--particle-y) * 0.82) ) scale(0.6); } 100% { opacity: 0; transform: translate( calc(var(--particle-x) * 0.82), calc(var(--particle-y) * 0.82) ) scale(0.6); } }@keyframes mi-vac-nav-pulse { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.35; } }@keyframes mi-vac-returning-drift { 0%, 100% { transform: translateY(-6px); } 50% { transform: translateY(4px); } }@keyframes mi-vac-return-arrow { 0%, 100% { transform: translateY(-6px); opacity: 0.3; } 50% { transform: translateY(4px); opacity: 0.85; } }@keyframes mi-vac-docked-glow { 0%, 100% { opacity: 0.06; } 50% { opacity: 0.14; } }@keyframes mi-vac-charge-pulse { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.25; } }@keyframes mi-vac-error-glow { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.35; } }";
+function st(e) {
 	let t = e?.state;
 	return t === "unavailable" ? "idle" : t === "error" ? "error" : t === "cleaning" || t === "on" ? "cleaning" : t === "returning" || t === "paused" || t === "docked" ? t : "idle";
 }
 // dashboard/more-info.mjs
-var nt = `
+var ct = `
 dialog.mi{--mi-bg:#1c1c1c;--mi-fg:#e1e1e1;--mi-muted:#9b9b9b;--mi-line:#ffffff1f;--mi-surface:#ffffff14;--mi-surface-2:#ffffff24;--mi-primary:#03a9f4;--mi-ink:#fff;--mi-accent:var(--mi-primary);--mi-accent-ink:#fff;
  box-sizing:border-box;width:min(520px,calc(100vw - 32px));max-height:min(92vh,880px);margin:auto;padding:0;overflow:hidden;border:0;border-radius:28px;background:var(--mi-bg);color:var(--mi-fg);font:400 14px/1.45 Roboto,system-ui,sans-serif;box-shadow:0 24px 64px #0009;animation:mi-in .22s cubic-bezier(.2,.8,.2,1)}
 @media (prefers-color-scheme:light){dialog.mi{--mi-bg:#fff;--mi-fg:#212121;--mi-muted:#727272;--mi-line:#0000001f;--mi-surface:#0000000d;--mi-surface-2:#0000001a;--mi-ink:#212121;box-shadow:0 24px 64px #0004}}
@@ -1896,7 +1930,7 @@ dialog.mi::backdrop{background:#000a}
 .mi-frame{display:flex;flex-direction:column;max-height:min(92vh,880px)}
 @media (max-width:600px){.mi-frame{max-height:94vh}}
 /* phones: a grab handle; the sheet follows a downward drag and is dismissed */
-${be}
+${Ee}
 .sheet-grab{color:var(--mi-muted)}
 @media (max-width:600px){.mi-head{padding-top:4px}}
 dialog.mi:focus{outline:none}
@@ -2155,15 +2189,15 @@ dialog.mi.mi-wide{width:min(1040px,calc(100vw - 32px))}
 .mi-vac-empty svg{width:48px;height:48px}
 .mi-vac-empty-title{margin:12px 0 4px;color:var(--mi-fg);font-size:18px;font-weight:500}
 .mi-vac-empty p{margin:0}
-${et}
-`, Y = (e) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ye[e]}"/></svg>`, rt = (e) => `rgb(${e.join(",")})`, it = ([e, t, n]) => (.299 * e + .587 * t + .114 * n) / 255 > .62 ? "#1c1c1c" : "#fff", X = (e) => e && e[0].toUpperCase() + e.slice(1).replace(/_/g, " "), at = {
+${ot}
+`, Y = (e) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Te[e]}"/></svg>`, lt = (e) => `rgb(${e.join(",")})`, ut = ([e, t, n]) => (.299 * e + .587 * t + .114 * n) / 255 > .62 ? "#1c1c1c" : "#fff", X = (e) => e && e[0].toUpperCase() + e.slice(1).replace(/_/g, " "), dt = {
 	disarmed: "#9e9e9e",
 	armed: "#43a047",
 	arming: "#ff9800",
 	pending: "#ff9800",
 	disarming: "#ff9800",
 	triggered: "#e5533d"
-}, ot = (e) => at[e] || (e?.startsWith("armed") ? at.armed : at.disarmed), st = {
+}, ft = (e) => dt[e] || (e?.startsWith("armed") ? dt.armed : dt.disarmed), pt = {
 	heat: "#ff8100",
 	cool: "#2b9af9",
 	heat_cool: "#ffab00",
@@ -2230,12 +2264,12 @@ function Q(e, t) {
 		}
 	};
 }
-function ct(e, t, n, r, i) {
+function mt(e, t, n, r, i) {
 	let a = Z(e, "button", "mi-round", `<span class="mi-disc">${Y(t)}</span><span>${n}</span>`);
 	return a.type = "button", i !== void 0 && a.setAttribute("aria-pressed", String(i)), a.onclick = r, a;
 }
-var lt = (e) => Qe(e);
-function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaView: i = null, extras: a = [], map: o = "" }) {
+var ht = (e) => it(e);
+function gt({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaView: i = null, extras: a = [], map: o = "" }) {
 	let s = e.ownerDocument, c = Z(s, "dialog", "mi");
 	c.setAttribute("aria-labelledby", "mi-title");
 	let l = Z(s, "div", "mi-frame"), u = Z(s, "div", "mi-head"), d = Z(s, "button", "mi-iconbtn", Y("close"));
@@ -2281,7 +2315,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		}).catch(() => {});
 	}
 	let E = Z(s, "div", "mi-body"), D = Z(s, "style");
-	D.textContent = nt, l.append(u, E), c.append(D, l), e.append(c);
+	D.textContent = ct, l.append(u, E), c.append(D, l), e.append(c);
 	let O = "", k, ee = [], A = () => {
 		for (let e of ee.splice(0)) e();
 	}, j = (e) => {
@@ -2289,7 +2323,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 	}, M = async (e, n, i) => {
 		try {
 			j("");
-			let [r, a, o] = ze(e, n, i);
+			let [r, a, o] = Ge(e, n, i);
 			return await t().callService(r, a, o), !0;
 		} catch (e) {
 			return j(e?.message || "The command failed."), r(e), !1;
@@ -2310,7 +2344,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			format: r.format,
 			onCommit: (t) => M(e, r, t)
 		}), l.append(u.el)) : (u = Z(s, "button", "mi-tall", `${Y("bulb")}<span></span>`), u.type = "button", u.setAttribute("role", "switch"), u.onclick = () => M(e, n, u.getAttribute("aria-checked") !== "true"), l.append(u));
-		let d = Z(s, "div", "mi-row"), f = ct(s, "power", "Power", () => {
+		let d = Z(s, "div", "mi-row"), f = mt(s, "power", "Power", () => {
 			let t = f.getAttribute("aria-pressed") === "true";
 			M(e, n, !t);
 		}, !1);
@@ -2321,7 +2355,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 				p[t].hidden = !n, m[t].setAttribute("aria-pressed", String(n));
 			}
 		}, g = (e, t, n, r) => {
-			m[e] = ct(s, t, n, () => h(e), !1), p[e] = r, r.hidden = !0, d.append(m[e]);
+			m[e] = mt(s, t, n, () => h(e), !1), p[e] = r, r.hidden = !0, d.append(m[e]);
 		}, _ = [];
 		if (i) {
 			let t = Z(s, "output"), n = Z(s, "div", "mi-field"), r = Z(s, "div", "mi-label", "<span>Colour temperature</span>");
@@ -2346,7 +2380,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			});
 		}
 		if (a) {
-			let t = Z(s, "output"), n = Z(s, "output"), r = a.value[0], i = a.value[1], o = () => `linear-gradient(90deg,#fff,${rt(Oe([r, 100]))})`, c = Q(s, {
+			let t = Z(s, "output"), n = Z(s, "output"), r = a.value[0], i = a.value[1], o = () => `linear-gradient(90deg,#fff,${lt(Pe([r, 100]))})`, c = Q(s, {
 				orient: "h",
 				label: "Hue",
 				min: 0,
@@ -2393,12 +2427,12 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			});
 		}
 		return l.append(d, ...Object.values(p)), t.append(l), (e, t) => {
-			let n = e.state === "on", i = t?.attributes || {}, a = Array.isArray(i.rgb_color) ? i.rgb_color : i.color_temp_kelvin ? Ee(i.color_temp_kelvin) : [
+			let n = e.state === "on", i = t?.attributes || {}, a = Array.isArray(i.rgb_color) ? i.rgb_color : i.color_temp_kelvin ? Me(i.color_temp_kelvin) : [
 				255,
 				193,
 				7
 			];
-			if (c.style.setProperty("--mi-accent", rt(a)), c.style.setProperty("--mi-accent-ink", n ? it(a) : "var(--mi-fg)"), f.setAttribute("aria-pressed", String(n)), N(e, (e) => e.kind === "toggle"), r) {
+			if (c.style.setProperty("--mi-accent", lt(a)), c.style.setProperty("--mi-accent-ink", n ? ut(a) : "var(--mi-fg)"), f.setAttribute("aria-pressed", String(n)), N(e, (e) => e.kind === "toggle"), r) {
 				let t = N(e, (e) => e.key === "brightness");
 				u.set(n ? t?.value ?? 0 : 0), u.el.querySelector(".mi-big").textContent = n ? r.format(t?.value ?? 0) : "Off", u.caption(n ? "On" : "");
 			} else u.setAttribute("aria-checked", String(n)), u.querySelector("span").textContent = n ? "On" : "Off";
@@ -2485,7 +2519,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		return (e, t) => {
 			if (c.style.setProperty("--mi-accent", "#9c27b0"), u.firstChild.textContent = e.unavailable ? "Unavailable" : P() ?? X(e.state), u.lastChild.textContent = e.since, f) {
 				let t = ["open", "opening"].includes(e.state), n = ["opening", "closing"].includes(e.state);
-				p !== null && (!n && t === p ? (p = null, clearTimeout(h)) : (n || (u.firstChild.textContent = p ? "Opening" : "Closing"), t = p, n = !0)), f.setAttribute("aria-checked", String(t)), g?.dragging || _(+!!t), f.dataset.moving = String(n), f.firstChild.innerHTML = Y(Ae(e.deviceClass, t));
+				p !== null && (!n && t === p ? (p = null, clearTimeout(h)) : (n || (u.firstChild.textContent = p ? "Opening" : "Closing"), t = p, n = !0)), f.setAttribute("aria-checked", String(t)), g?.dragging || _(+!!t), f.dataset.moving = String(n), f.firstChild.innerHTML = Y(Ie(e.deviceClass, t));
 			}
 			let n = N(e, (e) => e.key === "position");
 			d && n && (d.set(n.value), d.caption(P() ?? X(e.state)));
@@ -2611,12 +2645,12 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		return i.length && a.append(p, m), n.append(a), (e, t) => {
 			y = e;
 			let n = t?.attributes || {};
-			c.style.setProperty("--mi-accent", st[e.state] || "var(--mi-muted)"), l.hidden = !Number.isFinite(n.current_temperature), l.innerHTML = `<span>Current temperature</span><strong>${n.current_temperature} ${o()}</strong>`, d?.(e, t);
+			c.style.setProperty("--mi-accent", pt[e.state] || "var(--mi-muted)"), l.hidden = !Number.isFinite(n.current_temperature), l.innerHTML = `<span>Current temperature</span><strong>${n.current_temperature} ${o()}</strong>`, d?.(e, t);
 			for (let t of e.controls.filter((e) => e.kind === "select")) {
 				let e = _.get(t.key);
 				if (!e) continue;
 				e.querySelector(".mi-tile-value").textContent = X(t.value) || "—";
-				let n = t.key === "hvac_mode" ? ye[t.value] ? t.value : "power" : f[t.key];
+				let n = t.key === "hvac_mode" ? Te[t.value] ? t.value : "power" : f[t.key];
 				e.querySelector(".mi-tile-icon").innerHTML = Y(n);
 			}
 			b(e);
@@ -2651,14 +2685,14 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		let i = N(e, (e) => e.kind === "alarm"), a = Z(s, "div", "mi-center"), o = Z(s, "div", "mi-statehead", "<strong></strong><span></span>"), l = Z(s, "div", "mi-modes");
 		l.setAttribute("role", "radiogroup"), l.setAttribute("aria-label", "Mode"), a.append(o, l), n.append(a), m.hidden = !0;
 		let u = null, d, f = async (n, r) => {
-			let [a, o, s] = ze(e, i, {
+			let [a, o, s] = Ge(e, i, {
 				service: n,
 				code: r
 			});
 			await t().callService(a, o, s);
 		}, p = async (e) => {
 			if (e.state !== i.mode || u) {
-				if (Pe(i, e.service)) v(e);
+				if (Be(i, e.service)) v(e);
 				else {
 					u = e.state, _();
 					try {
@@ -2683,7 +2717,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 				"pending",
 				"disarming"
 			].includes(g)));
-			c.style.setProperty("--mi-accent", ot(u && u !== g ? "arming" : g));
+			c.style.setProperty("--mi-accent", ft(u && u !== g ? "arming" : g));
 		};
 		function v(e) {
 			let t = Z(s, "dialog", "mi mi-code");
@@ -2748,7 +2782,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 				e.stopPropagation(), e.target === t && t.close();
 			}), t.addEventListener("close", (e) => {
 				e.stopPropagation(), t.remove();
-			}), n.append(Se(s), a, p), t.append(n), c.append(t), Ce(t, { top: ".sheet-grab, .mi-head" }), t.showModal(), h.focus();
+			}), n.append(Oe(s), a, p), t.append(n), c.append(t), ke(t, { top: ".sheet-grab, .mi-head" }), t.showModal(), h.focus();
 		}
 		return (e) => {
 			i = N(e, (e) => e.kind === "alarm") || i, g = e.state, u && i.mode === u && (u = null, clearTimeout(d)), o.firstChild.textContent = P() ?? X(e.state), o.lastChild.textContent = e.since || "", _();
@@ -2781,9 +2815,9 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 				v = 0, b("");
 			}, a.onerror = () => {
 				_ || (v++, b(v > 3 ? "The camera is not answering. Try Reconnect." : "Reconnecting to the camera…"), v <= 3 && (y = setTimeout(() => {
-					a.src = Be(e.id, g).mjpeg;
+					a.src = Ke(e.id, g).mjpeg;
 				}, 1500 * v)));
-			}, a.src = Be(e.id, g).mjpeg;
+			}, a.src = Ke(e.id, g).mjpeg;
 		}, C = r.stream && !!o.canPlayType?.("application/vnd.apple.mpegurl");
 		async function w(n = !1) {
 			if (x(), _ = !1, n && (v = 0), b("Connecting to the camera…"), C) try {
@@ -2793,7 +2827,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 					format: "hls"
 				});
 				if (_) return;
-				a.hidden = !0, o.poster = Be(e.id, g).still, o.hidden = !1, f.hidden = !1, d.dataset.still = "false", o.onplaying = () => {
+				a.hidden = !0, o.poster = Ke(e.id, g).still, o.hidden = !1, f.hidden = !1, d.dataset.still = "false", o.onplaying = () => {
 					clearTimeout(y), b("");
 				}, o.onerror = () => !_ && S(), o.src = n, o.play?.().catch(() => {}), y = setTimeout(() => {
 					!_ && o.readyState < 2 && (o.removeAttribute("src"), S());
@@ -2818,7 +2852,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 	}
 	function re(e, i) {
 		c.classList.add("mi-vacuum"), m.hidden = !0;
-		let l = Z(s, "div", "mi-center"), u = Z(s, "div", "mi-statehead mi-vac-head", "<strong></strong><span class=\"mi-vac-since\"></span><span class=\"mi-vac-battery\" hidden></span>"), d = Z(s, "div", "mi-vac-status", `<div class="container idle">${$e}</div>`), f = Z(s, "div", "mi-vac-buttons"), p = /* @__PURE__ */ new Map();
+		let l = Z(s, "div", "mi-center"), u = Z(s, "div", "mi-statehead mi-vac-head", "<strong></strong><span class=\"mi-vac-since\"></span><span class=\"mi-vac-battery\" hidden></span>"), d = Z(s, "div", "mi-vac-status", `<div class="container idle">${at}</div>`), f = Z(s, "div", "mi-vac-buttons"), p = /* @__PURE__ */ new Map();
 		for (let t of N(e, (e) => e.kind === "vacuum").buttons) {
 			let e = Z(s, "button", "mi-vac-btn", Y(t.icon));
 			e.type = "button", e.onclick = () => {
@@ -2866,7 +2900,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		let S = Z(s, "div", "mi-extras"), C = {}, w = /* @__PURE__ */ new Set(), T = /* @__PURE__ */ new Map(), E = (e) => t().entities?.[e]?.entity_category ?? C[e] ?? null, D = () => t().states?.[n]?.attributes?.friendly_name || "", O = async (e, n) => {
 			try {
 				j("");
-				let [r, i, a] = Ke(e, n);
+				let [r, i, a] = Qe(e, n);
 				await t().callService(r, i, a);
 			} catch (e) {
 				j(e?.message || "The command failed."), r(e);
@@ -2898,7 +2932,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			}
 		}
 		function ee() {
-			let e = t(), n = Je(a, e.states, E, [o]), r = n.join("|");
+			let e = t(), n = et(a, e.states, E, [o]), r = n.join("|");
 			if (x.dataset.ids !== r) {
 				x.dataset.ids = r, x.replaceChildren();
 				for (let e of n) {
@@ -2915,7 +2949,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			x.hidden = !n.length;
 			for (let t of x.children) {
 				let n = e.states?.[t.dataset.id], r = J(n, { prefix: D() }), i = t.querySelector("ha-state-icon");
-				i.hass = e, i.dataset.defaultIcon = lt(n, r), n && (i.stateObj = n), t.querySelector("span").textContent = r.name, t.title = `${r.name}: on`;
+				i.hass = e, i.dataset.defaultIcon = ht(n, r), n && (i.stateObj = n), t.querySelector("span").textContent = r.name, t.title = `${r.name}: on`;
 			}
 		}
 		function A() {
@@ -2923,7 +2957,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			let e = t();
 			for (let [n, r] of T) {
 				let i = e.states?.[n], a = J(i, { prefix: D() }), { el: o } = r, c = o.querySelector("ha-state-icon"), l = o.querySelector(".mi-row-ctl");
-				c.hass = e, c.dataset.defaultIcon = lt(i, a), i && (c.stateObj = i), o.querySelector(".mi-row-name").textContent = a.name, o.dataset.unavailable = String(a.unavailable);
+				c.hass = e, c.dataset.defaultIcon = ht(i, a), i && (c.stateObj = i), o.querySelector(".mi-row-name").textContent = a.name, o.dataset.unavailable = String(a.unavailable);
 				let u = a.unavailable ? "value" : a.kind;
 				if (r.kind !== u || u === "select" && r.options !== a.options.join("|")) {
 					if (r.kind = u, r.options = a.options?.join("|"), l.replaceChildren(), u === "toggle") {
@@ -3095,7 +3129,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			u.firstChild.textContent = r.status || P() || X(e.state) || "", u.querySelector(".mi-vac-since").textContent = e.since || "";
 			let a = t().states || {}, o = V?.battery ? Number(a[V.battery]?.state) : r.battery, s = V?.charging ? a[V.charging]?.state === "on" : e.state === "docked" && o < 100, c = u.querySelector(".mi-vac-battery");
 			c.hidden = !Number.isFinite(o), Number.isFinite(o) && (c.innerHTML = `<span>${Math.round(o)}%</span>${Y(s ? "batterycharging" : "battery")}`);
-			let l = tt(i), f = d.firstChild;
+			let l = st(i), f = d.firstChild;
 			f.className = `container ${l}`, f.style.setProperty("--vacuum-color", ae[l] || "var(--mi-muted)");
 			for (let e of r.buttons) {
 				let t = p.get(e.key);
@@ -3139,7 +3173,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		}
 	}
 	function U() {
-		let e = t().states?.[n], r = Le(e);
+		let e = t().states?.[n], r = Ue(e);
 		p.textContent = r.name, m.textContent = r.unavailable ? "Unavailable" : [P() ?? X(r.state), r.changed && `changed ${r.changed}`].filter(Boolean).join(" · ");
 		let i = [
 			r.unavailable,
@@ -3159,7 +3193,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		e.target === c && W();
 	}), c.addEventListener("close", () => {
 		A(), c.remove();
-	}), l.prepend(Se(s)), Ce(c, {
+	}), l.prepend(Oe(s)), ke(c, {
 		close: W,
 		top: ".sheet-grab, .mi-head",
 		ownDrag: ".mi-slider, .mi-dial, .mi-cover-switch, .mi-mode"
@@ -3170,7 +3204,7 @@ function ut({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 	};
 }
 // shared/ha-icons.mjs
-var dt = {
+var _t = {
 	ai_task: "mdi:star-four-points",
 	air_quality: "mdi:air-filter",
 	alert: "mdi:alert",
@@ -3239,17 +3273,17 @@ var dt = {
 	window: "mdi:window-closed",
 	zone: "mdi:map-marker-radius"
 };
-function ft(e, t) {
+function vt(e, t) {
 	let n = Object.keys(t).map(Number).filter((e) => !Number.isNaN(e)).sort((e, t) => e - t);
 	if (!n.length || e < n[0]) return;
 	let r = n[0];
 	for (let t of n) e >= t && (r = t);
 	return t[String(r)];
 }
-function pt(e, t) {
-	if (t) return e && t.state?.[e] ? t.state[e] : e !== void 0 && t.range && !Number.isNaN(Number(e)) ? ft(Number(e), t.range) ?? t.default : t.default;
+function yt(e, t) {
+	if (t) return e && t.state?.[e] ? t.state[e] : e !== void 0 && t.range && !Number.isNaN(Number(e)) ? vt(Number(e), t.range) ?? t.default : t.default;
 }
-function mt(e, t) {
+function bt(e, t) {
 	let n = e.entity_id.split(".")[0], r = e.attributes || {};
 	if (n === "sun") return t === "above_horizon" ? "mdi:white-balance-sunny" : "mdi:weather-night";
 	if (n === "update") return t === "on" ? r.in_progress ? "mdi:package-down" : "mdi:package-up" : "mdi:package";
@@ -3259,15 +3293,15 @@ function mt(e, t) {
 		if (!r.has_time) return "mdi:calendar";
 	}
 }
-function ht(e, { entry: t, platform: n, component: r, state: i = e?.state } = {}) {
+function xt(e, { entry: t, platform: n, component: r, state: i = e?.state } = {}) {
 	if (!e?.entity_id) return;
 	let a = e.entity_id.split(".")[0], o = e.attributes || {};
 	if (o.icon) return o.icon;
 	if (t?.ic) return t.ic;
 	let s;
-	return t?.tk && n && (s = pt(i, n[a]?.[t.tk])), s ||= mt(e, i), !s && r && (s = pt(i, o.device_class && r[o.device_class] || r._)), s || dt[a] || "mdi:bookmark";
+	return t?.tk && n && (s = yt(i, n[a]?.[t.tk])), s ||= bt(e, i), !s && r && (s = yt(i, o.device_class && r[o.device_class] || r._)), s || _t[a] || "mdi:bookmark";
 }
-function gt(e, t, { timeoutMs: n = 4e3, timers: r = globalThis } = {}) {
+function St(e, t, { timeoutMs: n = 4e3, timers: r = globalThis } = {}) {
 	let i = new Map((t?.entities || []).filter((e) => e.ei).map((e) => [e.ei, e])), a = (t, i) => new Promise((a) => {
 		let o = r.setTimeout(() => a({}), n);
 		e.sendMessagePromise({
@@ -3279,7 +3313,7 @@ function gt(e, t, { timeoutMs: n = 4e3, timers: r = globalThis } = {}) {
 	return { async iconFor(e) {
 		if (!e?.entity_id) return;
 		let t = i.get(e.entity_id), n = e.entity_id.split(".")[0], [r, a] = await Promise.all([c(o, "entity_component", n), t?.pl && t.tk ? c(s, "entity", t.pl) : void 0]);
-		return ht(e, {
+		return xt(e, {
 			entry: t,
 			platform: a,
 			component: r
@@ -3287,7 +3321,7 @@ function gt(e, t, { timeoutMs: n = 4e3, timers: r = globalThis } = {}) {
 	} };
 }
 // shared/ha-state-text.mjs
-function _t(e, t = {}, n, r) {
+function Ct(e, t = {}, n, r) {
 	let i = r ?? e?.state;
 	if (i == null) return "";
 	let a = (e?.entity_id || "").split(".")[0], o = e?.attributes?.device_class, s = [];
@@ -3303,14 +3337,14 @@ function _t(e, t = {}, n, r) {
 	let l = String(i).replace(/_/g, " ");
 	return l.charAt(0).toUpperCase() + l.slice(1);
 }
-function vt(e, t, n) {
+function wt(e, t, n) {
 	try {
 		let t = JSON.parse(e?.getItem("selectedLanguage") || "null");
 		if (t) return t;
 	} catch {}
 	return t?.language || n?.split("-")[0] || "en";
 }
-function yt(e, t, n = "en", r = () => {}) {
+function Tt(e, t, n = "en", r = () => {}) {
 	let i = new Map((t?.entities || []).filter((e) => e.ei).map((e) => [e.ei, e])), a = {}, o = /* @__PURE__ */ new Set(), s = (t, i) => {
 		let s = `${t}:${i}`;
 		o.has(s) || (o.add(s), e.sendMessagePromise({
@@ -3325,32 +3359,32 @@ function yt(e, t, n = "en", r = () => {}) {
 	return { format(e, t) {
 		if (!e?.entity_id) return "";
 		let n = i.get(e.entity_id);
-		return s("entity_component", e.entity_id.split(".")[0]), n?.pl && n.tk && s("entity", n.pl), _t(e, a, n, t);
+		return s("entity_component", e.entity_id.split(".")[0]), n?.pl && n.tk && s("entity", n.pl), Ct(e, a, n, t);
 	} };
 }
 // shared/ws-requests.mjs
-var bt = (e) => ({
+var Et = (e) => ({
 	type: "three_d_rooms/request",
 	operation: "components",
 	data: {
 		id: e,
 		include_thumbnails: !0
 	}
-}), xt = () => ({
+}), Dt = () => ({
 	type: "three_d_rooms/request",
 	operation: "models"
 });
 // dashboard/standalone-fit.mjs
-function St({ standalone: e, innerWidth: t, innerHeight: n, screenWidth: r, screenHeight: i, insetTop: a }) {
+function Ot({ standalone: e, innerWidth: t, innerHeight: n, screenWidth: r, screenHeight: i, insetTop: a }) {
 	if (!e || !(a > 0)) return n;
 	let o = n >= t ? Math.max(r, i) : Math.min(r, i);
 	return Math.abs(n + a - o) <= 2 ? n + a : n;
 }
-function Ct(e = window) {
+function kt(e = window) {
 	let t = e.document, n = t.createElement("div");
 	n.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none", t.documentElement.append(n);
 	let r = () => {
-		let r = St({
+		let r = Ot({
 			standalone: e.navigator.standalone === !0 || e.matchMedia?.("(display-mode: standalone)").matches === !0,
 			innerWidth: e.innerWidth,
 			innerHeight: e.innerHeight,
@@ -3363,13 +3397,14 @@ function Ct(e = window) {
 	return r(), e.addEventListener("resize", r), e.addEventListener("orientationchange", () => setTimeout(r, 250)), e.visualViewport?.addEventListener("resize", r), r;
 }
 // dashboard/standalone.js
-Ct();
-var wt = document.getElementById("status"), Tt = (e) => {
-	wt.hidden = !1, wt.textContent = e;
-}, $ = (e) => globalThis.webkit?.messageHandlers?.room?.postMessage(e), Et = (e) => {
+kt();
+var At = document.getElementById("status"), jt = (e) => {
+	At.hidden = !1, At.textContent = e;
+}, $ = (e) => globalThis.webkit?.messageHandlers?.room?.postMessage(e), Mt = (e) => {
 	for (let t of [document.documentElement, document.body]) t.style.background = e ? "transparent" : "";
 };
-async function Dt() {
+addEventListener("haptic", ({ detail: e }) => globalThis.webkit?.messageHandlers?.room ? $({ haptic: e }) : we(e)), Se(document.body);
+async function Nt() {
 	let e = document.body.dataset.view, t = await A({
 		hassUrl: location.origin,
 		...ae(localStorage)
@@ -3380,7 +3415,7 @@ async function Dt() {
 		"state"
 	]) n.searchParams.delete(e);
 	history.replaceState(null, "", n);
-	let r = await V({ auth: t }), i = H(r, [bt(e), xt()]), a, o, s = new Promise((e) => re(r, (t) => {
+	let r = await V({ auth: t }), i = H(r, [Et(e), Dt()]), a, o, s = new Promise((e) => re(r, (t) => {
 		o = t, a?.setStates(t), e();
 	})), [c, l, u] = await Promise.all([
 		r.sendMessagePromise({ type: "auth/current_user" }),
@@ -3401,7 +3436,7 @@ async function Dt() {
 )));
 		} }),
 		registryIcon: _e(l),
-		iconFor: gt(r, l).iconFor
+		iconFor: St(r, l).iconFor
 	});
 	let d = document.createElement("three-d-rooms-card"), f = new URL(location.href).searchParams.get("quality");
 	d.setConfig({
@@ -3412,14 +3447,14 @@ async function Dt() {
 	}), d.addEventListener("three-d-rooms-progress", ({ detail: e }) => $({ progress: e.value })), d.addEventListener("three-d-rooms-settled", ({ detail: e }) => {
 		if (e.state === "complete") return $({ complete: !0 });
 		if (e.state === "loading") return $({ loading: !0 });
-		if (e.state === "live") return Et(!0), requestAnimationFrame(() => requestAnimationFrame(() => $({ live: !0 })));
+		if (e.state === "live") return Mt(!0), requestAnimationFrame(() => requestAnimationFrame(() => $({ live: !0 })));
 		if (e.state === "picture") document.querySelector("dialog[open]") || $({ picture: !0 });
 		else {
-			if (e.state !== "shown") return Et(!1), $(e.state);
-			setTimeout(() => Et(!1), 320), requestAnimationFrame(() => requestAnimationFrame(() => $(e.state)));
+			if (e.state !== "shown") return Mt(!1), $(e.state);
+			setTimeout(() => Mt(!1), 320), requestAnimationFrame(() => requestAnimationFrame(() => $(e.state)));
 		}
 	}), d.setAttribute("fill-page", ""), globalThis.webkit?.messageHandlers?.room && d.setAttribute("keep-camera", ""), globalThis.threeDRoomsPicture && d.setAttribute("picture-ready", "");
-	let p = vt(localStorage, u, navigator.language), m = () => {}, h = yt(r, l, p, () => m());
+	let p = wt(localStorage, u, navigator.language), m = () => {}, h = Tt(r, l, p, () => m());
 	a = ie({
 		auth: t,
 		connection: r,
@@ -3435,14 +3470,14 @@ async function Dt() {
 	});
 	let g;
 	d.addEventListener("hass-more-info", (e) => {
-		g?.close(), g = ut({
+		g?.close(), g = gt({
 			host: document.body,
 			getHass: () => a.build(),
 			entityId: e.detail.entityId,
 			onError: (e) => console.error(e)
 		});
-	}), m = a.refresh, r.addEventListener("ready", () => a.setConnected(!0)), r.addEventListener("disconnected", () => a.setConnected(!1)), await s, a.setStates(o), wt.hidden = !0, document.body.append(d);
+	}), m = a.refresh, r.addEventListener("ready", () => a.setConnected(!0)), r.addEventListener("disconnected", () => a.setConnected(!1)), await s, a.setStates(o), At.hidden = !0, document.body.append(d);
 }
-Dt().catch((e) => {
-	console.error(e), $("failed"), Tt(e?.message || "Could not connect to Home Assistant. Reload to try again.");
+Nt().catch((e) => {
+	console.error(e), $("failed"), jt(e?.message || "Could not connect to Home Assistant. Reload to try again.");
 });

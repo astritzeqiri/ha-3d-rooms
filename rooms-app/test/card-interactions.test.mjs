@@ -4,6 +4,8 @@ import {
   markerTrayHeight,
   validateMarkers,
 } from "../shared/marker-settings.mjs";
+import { feel, feelPresses } from "../dashboard/haptics.mjs";
+import { takeHoldTip } from "../dashboard/hold-hint.mjs";
 import { resolveSavedView } from "../shared/saved-view.mjs";
 import { actionState } from "../shared/action.mjs";
 import {
@@ -131,6 +133,9 @@ function cardHarness() {
     roomLightSummary,
     snapshotEntities,
     restoreCommands,
+    feel,
+    feelPresses,
+    takeHoldTip,
     focusableRooms,
     roomButtonShows,
     spreadButtons,
