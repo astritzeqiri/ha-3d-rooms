@@ -40,6 +40,7 @@ const source = (
   .replace("export class", "class");
 const timers = { fn: null };
 const windowCalls = [];
+const cleared = [];
 function cardHarness() {
   let Card;
   const context = vm.createContext({
@@ -127,6 +128,8 @@ function cardHarness() {
     readDeviceCamera,
     writeDeviceCamera,
     globalThis: undefined,
+    clearSceneAssets: (owner) => cleared.push(owner),
+    sceneOwner: (hass) => hass,
   });
   context.globalThis = context;
   vm.runInContext(source, context);
@@ -1384,4 +1387,81 @@ test("Adjust view saves the framing on this device, per view and screen shape, a
   card._startAdjust();
   card._endAdjust("cancel");
   assert.ok(globalThis.__floorPlanStore.has(key));
+});
+
+/** The full-screen page's card, recording what it tells the page. */
+function pageCard() {
+  const card = cardHarness();
+  const told = [];
+  let open = null;
+  Object.assign(card, {
+    isConnected: true,
+    _hass: "home",
+    _view: { shadowsLater: false },
+    hasAttribute: (name) => name === "fill-page",
+    _settled: (state) => told.push(state),
+    shadowRoot: { querySelector: () => open },
+  });
+  const fire = () => {
+    const fn = timers.fn;
+    timers.fn = null;
+    fn?.();
+  };
+  return { card, told, fire, openDialog: (value) => (open = value) };
+}
+test("the page asks for a new picture only when the opening view is still", () => {
+  const { card, told, fire, openDialog } = pageCard();
+  card._notePicture();
+  assert.deepEqual(told, []);
+  fire();
+  assert.deepEqual(told, ["picture"]);
+  // A light changed from its dialog: the picture waits until that is closed.
+  openDialog({});
+  card._notePicture();
+  fire();
+  fire();
+  assert.deepEqual(told, ["picture"]);
+  openDialog(null);
+  fire();
+  assert.deepEqual(told, ["picture", "picture"]);
+  for (const state of ["_focus", "_floor", "_cameraMoved", "_loading"]) {
+    told.length = 0;
+    card[state] = true;
+    card._notePicture();
+    fire();
+    assert.deepEqual(told, [], state);
+    card[state] = null;
+    fire();
+    assert.deepEqual(told, ["picture"], state);
+  }
+});
+test("a dashboard card never asks for pictures", () => {
+  const { card, told, fire } = pageCard();
+  card.hasAttribute = () => false;
+  card._notePicture();
+  fire();
+  assert.deepEqual(told, []);
+});
+test("graphics that stopped and came back read the room again, once in a while", () => {
+  const { card, told } = pageCard();
+  let loads = 0;
+  card._load = () => loads++;
+  cleared.length = 0;
+  card._graphicsLost();
+  assert.deepEqual(told, ["loading"]);
+  card._graphicsRestored();
+  assert.equal(loads, 1);
+  assert.deepEqual(cleared, ["home"], "pictures kept in memory are gone too");
+  // A device that keeps running out of memory is not sent in circles.
+  card._graphicsLost();
+  card._graphicsRestored();
+  assert.equal(loads, 1);
+  assert.deepEqual(told, ["loading", "loading", "shown"]);
+});
+test("graphics that stay away end the loading picture", () => {
+  const { card, told, fire } = pageCard();
+  card._contextLost = true;
+  card._graphicsLost();
+  fire();
+  assert.deepEqual(told, ["loading", "failed"]);
 });

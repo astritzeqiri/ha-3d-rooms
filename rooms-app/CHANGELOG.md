@@ -1,3 +1,9 @@
+## 0.62.1
+
+- **Nothing stays black after the graphics restart.** iOS can stop a page's graphics while the app is away. The room came back with some textures missing (black stairs, for example); it is now read again.
+- **The loading bar sits at the bottom** on the full-screen page and in the iOS app, instead of in the middle of the room.
+- **For the iOS app (build 14 or newer):** the page tells the app when the room loads again and when it looks as it will on the next visit, so the app can keep a current picture of it and show that while loading.
+
 ## 0.62.0
 
 - **The room shows sooner in the iOS app and on the full-screen page.** It now opens without shadows, and they fade in about a second later instead of holding up the first picture. Textures also go to the graphics chip while the other rooms still unpack. Dashboard cards open as before.

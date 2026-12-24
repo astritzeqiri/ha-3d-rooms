@@ -1,3 +1,11 @@
+# 0.62.1 — graphics that stopped, and pictures for the app, 2026-12-24
+
+Released as 0.62.1, based on 0.62.0. After `webglcontextrestored` the card clears the decoded assets and loads the room again (at most once in 30 s), because image bitmaps decoded by the graphics process are lost with it. The card emits `three-d-rooms-settled` with `loading` (each load, and lost graphics; `failed` when they stay away for 6 s) and `picture` (`fill-page` only: the opening view is shown, nothing is open over it and something was drawn; at most every 8 s). The page forwards both as objects, since app builds 11 to 13 read any other string as a failure.
+
+- Frontend tests, format check, build, host Python tests, and the native Python tests in the Home Assistant container pass.
+- iPhone 17 Pro Max simulator (iOS 27.2), app build 14: ending the graphics process or the web page while the app is away or as it returns shows the room's picture with the loading bar, then the complete room. The picture follows lights turned off and on.
+- Not checked: a real iPhone or iPad, and HACS download of this version.
+
 # 0.62.0 — room first, shadows after, 2026-12-24
 
 Released as 0.62.0, based on 0.61.0. With `shadowsAfter` (set by the card for `fill-page` only) `SceneView` opens with `castShadow` off on the lights the shadow budget chose; `addShadows()` then compiles the shadowed shader variants in the background, lowers the shadow limit if they do not link, and fades the shadows in through `light.shadow.intensity`. `uploadTextures` sends each shown room's textures to the GPU as it decodes. The card emits `three-d-rooms-settled` with `complete` when the shadows are in; the page forwards it as `{ complete: true }`. `releaseDecoders` ends the KTX2 workers after a full-screen load; the next load starts new ones.

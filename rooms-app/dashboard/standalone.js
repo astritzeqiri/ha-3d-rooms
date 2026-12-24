@@ -115,6 +115,13 @@ async function start() {
   card.addEventListener("three-d-rooms-settled", ({ detail }) => {
     // Shadows are in: what is on screen now is worth keeping as the picture.
     if (detail.state === "complete") return tellApp({ complete: true });
+    // As objects: app builds 11 to 13 read any other word as "failed".
+    if (detail.state === "loading") return tellApp({ loading: true });
+    if (detail.state === "picture") {
+      // Not with the entity pop-up open over the room.
+      if (!document.querySelector("dialog[open]")) tellApp({ picture: true });
+      return;
+    }
     if (detail.state !== "shown") return tellApp(detail.state);
     // Two frames later the room, with its shadows, is really on screen.
     requestAnimationFrame(() =>

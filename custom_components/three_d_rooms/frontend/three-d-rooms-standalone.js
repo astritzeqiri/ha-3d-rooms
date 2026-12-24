@@ -3409,8 +3409,12 @@ async function Et() {
 		...["high", "low"].includes(f) ? { quality: f } : {}
 	}), d.addEventListener("three-d-rooms-progress", ({ detail: e }) => $({ progress: e.value })), d.addEventListener("three-d-rooms-settled", ({ detail: e }) => {
 		if (e.state === "complete") return $({ complete: !0 });
-		if (e.state !== "shown") return $(e.state);
-		requestAnimationFrame(() => requestAnimationFrame(() => $(e.state)));
+		if (e.state === "loading") return $({ loading: !0 });
+		if (e.state === "picture") document.querySelector("dialog[open]") || $({ picture: !0 });
+		else {
+			if (e.state !== "shown") return $(e.state);
+			requestAnimationFrame(() => requestAnimationFrame(() => $(e.state)));
+		}
 	}), d.setAttribute("fill-page", "");
 	let p = vt(localStorage, u, navigator.language), m = () => {}, h = yt(r, l, p, () => m());
 	a = ie({
