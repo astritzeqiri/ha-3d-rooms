@@ -1,3 +1,9 @@
+## 0.62.0
+
+- **The room shows sooner in the iOS app and on the full-screen page.** It now opens without shadows, and they fade in about a second later instead of holding up the first picture. Textures also go to the graphics chip while the other rooms still unpack. Dashboard cards open as before.
+- **Less memory once a room is open.** The iOS app and the full-screen page let go of the texture decoders after loading.
+- **For the iOS app:** the page tells the app when the shadows are in, so the picture it keeps of the room has them (used by app build 13 or newer).
+
 ## 0.61.0
 
 - **The iOS app and full-screen page open faster.** A room already kept on the device used to be drawn three times before it was shown, and its shaders were partly built and checked while drawing. It is now drawn once, with everything ready beforehand; the rooms of a house unpack side by side, and the page asks Home Assistant for everything it needs at once. The page's scripts are also kept by the browser between visits (a new version still loads at once).

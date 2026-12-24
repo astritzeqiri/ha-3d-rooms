@@ -849,6 +849,9 @@ export class ThreeDRoomsCard extends HTMLElement {
         transparent: needsTransparentCanvas(this._background()),
         // Drawn once, below, when its floor, states and daylight are in place.
         holdFirstFrame: true,
+        // The full-screen page and the iOS app show the room at once and add
+        // its shadows a moment later.
+        shadowsAfter: this.hasAttribute("fill-page"),
         onPrepare: (fraction) => {
           if (generation === this._generation)
             this._setProgress(loadPosition("prepare", fraction));
@@ -926,6 +929,14 @@ export class ThreeDRoomsCard extends HTMLElement {
       this._states();
       view.showFirstFrame();
       this._settled("shown");
+      view.addShadows().then(() => {
+        if (generation !== this._generation) return;
+        this._settled("complete");
+        // The page has its one room: give the decoders' memory back, so that
+        // iOS is less likely to drop the page while the app is away.
+        if (this.hasAttribute("fill-page") && !this._loading)
+          view.releaseDecoders();
+      });
       this._syncDaylightSwitch();
       this._syncEditButton();
       this._message.hidden = true;
@@ -1023,6 +1034,8 @@ export class ThreeDRoomsCard extends HTMLElement {
     this._message.classList.remove("over-preview");
     const image = this._container.querySelector(".loading-preview");
     if (!image) return;
+    // The iOS app fades its own picture over the page: two fades at once ghost.
+    if (globalThis.webkit?.messageHandlers?.room) return image.remove();
     image.classList.add("fading");
     setTimeout(() => image.remove(), 320);
   }

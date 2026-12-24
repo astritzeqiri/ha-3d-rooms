@@ -1587,7 +1587,7 @@ var Ht = /* @__PURE__ */ new Set([
 	"curtain",
 	"shutter",
 	"awning"
-]), Ut, Wt = () => Ut ||= import("./three-d-rooms-scene-CWaMEDYx.js").catch((e) => {
+]), Ut, Wt = () => Ut ||= import("./three-d-rooms-scene-CVJUIq3L.js").catch((e) => {
 	throw Ut = void 0, e;
 }), Gt = {
 	light: "mdi:lightbulb",
@@ -1844,6 +1844,7 @@ var Ht = /* @__PURE__ */ new Set([
 				quality: this._config.quality,
 				transparent: Ne(this._background()),
 				holdFirstFrame: !0,
+				shadowsAfter: this.hasAttribute("fill-page"),
 				onPrepare: (e) => {
 					n === this._generation && this._setProgress(L("prepare", e));
 				},
@@ -1874,7 +1875,9 @@ var Ht = /* @__PURE__ */ new Set([
 			if (n !== this._generation) return;
 			this._views = c || [], this._floors = s || [];
 			let v = h();
-			if (v !== m.model && !m.setHouseView(v) && (v = a), this._floor && v.id !== this._floor && (this._floor = null), this._model = v, this._earlyModel = null, this._focus = null, this._cameraMoved = !1, this._syncFloorSwitch(), this._syncCameraButtons(), this._previewStates = /* @__PURE__ */ new Map(), this._buildAccess(), this._syncRoomTags(), this._preview = i.preview, this._signature = null, this._states(), m.showFirstFrame(), this._settled("shown"), this._syncDaylightSwitch(), this._syncEditButton(), this._message.hidden = !0, this._hideLoadingPreview(), this._warmViews(), !this._preview && !this._config.addon && !this._unsubModels && this._hass.connection?.subscribeEvents) {
+			if (v !== m.model && !m.setHouseView(v) && (v = a), this._floor && v.id !== this._floor && (this._floor = null), this._model = v, this._earlyModel = null, this._focus = null, this._cameraMoved = !1, this._syncFloorSwitch(), this._syncCameraButtons(), this._previewStates = /* @__PURE__ */ new Map(), this._buildAccess(), this._syncRoomTags(), this._preview = i.preview, this._signature = null, this._states(), m.showFirstFrame(), this._settled("shown"), m.addShadows().then(() => {
+				n === this._generation && (this._settled("complete"), this.hasAttribute("fill-page") && !this._loading && m.releaseDecoders());
+			}), this._syncDaylightSwitch(), this._syncEditButton(), this._message.hidden = !0, this._hideLoadingPreview(), this._warmViews(), !this._preview && !this._config.addon && !this._unsubModels && this._hass.connection?.subscribeEvents) {
 				let e = await nt(this._hass.connection, () => this._modelsEvent());
 				!this.isConnected || this._unsubModels ? e() : this._unsubModels = e;
 			}
@@ -1922,7 +1925,10 @@ var Ht = /* @__PURE__ */ new Set([
 	_hideLoadingPreview() {
 		this._message.classList.remove("over-preview");
 		let e = this._container.querySelector(".loading-preview");
-		e && (e.classList.add("fading"), setTimeout(() => e.remove(), 320));
+		if (e) {
+			if (globalThis.webkit?.messageHandlers?.room) return e.remove();
+			e.classList.add("fading"), setTimeout(() => e.remove(), 320);
+		}
 	}
 	async _watchLightEffects() {
 		if (!(this._unsubEffects || this._effectsPending || this._preview || this._config?.addon || !this._hass?.connection?.subscribeEvents)) {

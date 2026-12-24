@@ -16119,7 +16119,10 @@ function Yp(e) {
 	}
 	return Jp && t.setKTX2Loader(Jp), t;
 }
-function Xp(e) {
+function Xp() {
+	Jp?.dispose(), Jp = void 0;
+}
+function Zp(e) {
 	let t = mf(e), n = /* @__PURE__ */ new Map(), r = (e) => (n.has(e) || n.set(e, e.clone()), n.get(e));
 	return t.traverse((e) => {
 		e.geometry &&= r(e.geometry);
@@ -16131,7 +16134,7 @@ function Xp(e) {
 		e.material &&= Array.isArray(e.material) ? e.material.map(t) : t(e.material);
 	}), t;
 }
-function Zp(e) {
+function Qp(e) {
 	let t = /* @__PURE__ */ new Set(), n = 0, r = (e, r) => {
 		e && !t.has(e) && (t.add(e), n += r);
 	};
@@ -16151,7 +16154,7 @@ function Zp(e) {
 		}
 	}), n;
 }
-var Qp = class {
+var $p = class {
 	constructor({ maxBytes: e = 268435456, maxEntries: t = 8, maxAge: n = 6e5, now: r = Date.now } = {}) {
 		Object.assign(this, {
 			maxBytes: e,
@@ -16168,7 +16171,7 @@ var Qp = class {
 			bytes: 0,
 			expires: n + this.maxAge
 		}, r.promise = Promise.resolve().then(t).then((t) => {
-			if (r.bytes = Zp(t), r.bytes > this.maxBytes) return this.entries.get(e) === r && this.entries.delete(e), t;
+			if (r.bytes = Qp(t), r.bytes > this.maxBytes) return this.entries.get(e) === r && this.entries.delete(e), t;
 			let n = [...this.entries.values()].reduce((e, t) => e + t.bytes, 0);
 			for (let [e, t] of this.entries) {
 				if (n <= this.maxBytes && this.entries.size <= this.maxEntries) break;
@@ -16178,28 +16181,28 @@ var Qp = class {
 		}).catch((t) => {
 			throw this.entries.get(e) === r && this.entries.delete(e), t;
 		}), this.entries.set(e, r)), {
-			scene: Xp(await r.promise),
+			scene: Zp(await r.promise),
 			hit: i,
 			bytes: r.bytes
 		};
 	}
 };
-async function $p(t, n, r) {
+async function em(t, n, r) {
 	let i = async () => (await Yp(r).loadAsync(t)).scene;
 	if (!n) return {
 		scene: await i(),
 		hit: !1
 	};
 	let a = e.get(n.owner);
-	return a || e.set(n.owner, a = new Qp()), a.load(n.key, i);
+	return a || e.set(n.owner, a = new $p()), a.load(n.key, i);
 }
 // shared/light-effects.mjs
-var em = {
+var tm = {
 	blink: 1.2,
 	breathe: 15,
 	okay: 1.2,
 	channel_change: 8
-}, tm = {
+}, nm = {
 	blink: "blink",
 	flash: "blink",
 	breathe: "breathe",
@@ -16223,19 +16226,19 @@ var em = {
 	breath: "pulse",
 	strobe: "strobe"
 };
-function nm(e) {
+function rm(e) {
 	if (typeof e != "string") return null;
-	let t = e.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), n = Object.hasOwn(tm, t) ? tm[t] : void 0;
-	return n ? n === "stop" ? { kind: n } : Object.hasOwn(em, n) ? {
+	let t = e.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), n = Object.hasOwn(nm, t) ? nm[t] : void 0;
+	return n ? n === "stop" ? { kind: n } : Object.hasOwn(tm, n) ? {
 		kind: n,
 		oneShot: !0,
-		duration: em[n]
+		duration: tm[n]
 	} : {
 		kind: n,
 		oneShot: !1
 	} : null;
 }
-var rm = (e, t) => .5 - .5 * Math.cos(2 * Math.PI * e / t), im = (e) => [
+var im = (e, t) => .5 - .5 * Math.cos(2 * Math.PI * e / t), am = (e) => [
 	0,
 	1 / 3,
 	2 / 3
@@ -16243,11 +16246,11 @@ var rm = (e, t) => .5 - .5 * Math.cos(2 * Math.PI * e / t), im = (e) => [
 	let n = Math.abs(((e - t) % 1 + 1) % 1) * 6;
 	return Math.max(0, Math.min(1, Math.abs(n - 3) - 1));
 });
-function am(e, t) {
+function om(e, t) {
 	if (!e || e.kind === "stop" || !(t >= 0) || e.oneShot && t >= e.duration) return null;
 	switch (e.kind) {
 		case "blink": return { gain: t % .6 < .3 ? .05 : 1 };
-		case "breathe": return { gain: .05 + .95 * rm(t + .5, 1) };
+		case "breathe": return { gain: .05 + .95 * im(t + .5, 1) };
 		case "okay": return {
 			gain: t % .6 < .4 ? 1 : .1,
 			tint: [
@@ -16266,17 +16269,17 @@ function am(e, t) {
 		};
 		case "colorloop": return {
 			gain: 1,
-			tint: im(t / 12)
+			tint: am(t / 12)
 		};
 		case "flicker": return { gain: .72 + .14 * Math.sin(t * 9.1) + .09 * Math.sin(t * 23.7 + 1.3) + .05 * Math.sin(t * 41.3 + .4) };
-		case "pulse": return { gain: .25 + .75 * rm(t, 3) };
+		case "pulse": return { gain: .25 + .75 * im(t, 3) };
 		case "strobe": return { gain: t % .5 < .25 ? 1 : .1 };
 		default: return null;
 	}
 }
-function om() {
+function sm() {
 	let e, t = null, n = 0, r = !1, i = (e, r) => {
-		let i = nm(e);
+		let i = rm(e);
 		t = i && i.kind !== "stop" ? i : null, n = r;
 	};
 	return {
@@ -16285,7 +16288,7 @@ function om() {
 			if (r = !!n, o === e) return;
 			let s = e === void 0;
 			e = o;
-			let c = nm(o);
+			let c = rm(o);
 			s && c?.oneShot || i(o, a);
 		},
 		trigger(e, t) {
@@ -16293,7 +16296,7 @@ function om() {
 		},
 		sample(e) {
 			if (!t || !t.oneShot && !r) return null;
-			let i = am(t, e - n);
+			let i = om(t, e - n);
 			return i || (t = null), i;
 		},
 		get animating() {
@@ -16302,10 +16305,12 @@ function om() {
 	};
 }
 // web/scene.js
-function sm(e) {
+function cm(e) {
 	return (e?.members || []).map((e) => e.model).sort().join("|");
 }
-var cm = class {
+var lm = () => new Promise((e) => {
+	requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(e))), setTimeout(e, 500);
+}), um = class {
 	constructor(e, t = () => {}, n = {}) {
 		this.options = {
 			mode: "dollhouse",
@@ -16369,13 +16374,13 @@ var cm = class {
 		});
 	}
 	async load(e, t, n) {
-		let r = performance.now(), i = ++this.generation, a = await $p(t, n, this.renderer);
+		let r = performance.now(), i = ++this.generation, a = await em(t, n, this.renderer);
 		return this.renderer.domElement.dataset.assetCache = a.hit ? "hit" : "miss", i === this.generation ? this.prepareAsset(e, a.scene, r) : (this.disposeScene(a.scene), !1);
 	}
 	async loadLayers(e, t, { show: n } = {}) {
 		let r = performance.now(), i = ++this.generation, a = new Hn(), o = 0, s = [], c = 0, l = await Promise.allSettled(t.map(async (e) => {
-			let n = await $p(e.url, e.assetCache, this.renderer);
-			return i === this.generation && this.options?.onPrepare?.(++c / t.length / 2), n;
+			let r = await em(e.url, e.assetCache, this.renderer);
+			return i === this.generation && ((!n?.members || n.members.some((t) => t.model === e.model)) && this.uploadTextures(r.scene), this.options?.onPrepare?.(++c / t.length / 2)), r;
 		})), u = l.find((e) => e.status === "rejected");
 		if (u || i !== this.generation) {
 			for (let { value: e } of l) e && this.disposeScene(e.scene);
@@ -16396,9 +16401,17 @@ var cm = class {
 			throw this.disposeScene(a), e;
 		}
 	}
+	uploadTextures(e) {
+		if (this.contextLost) return;
+		let t = /* @__PURE__ */ new Set();
+		e.traverse((e) => {
+			for (let n of [e.material].flat()) for (let e of Object.values(n ?? {})) e?.isTexture && t.add(e);
+		});
+		for (let e of t) this.renderer.initTexture(e);
+	}
 	async prepareAsset(e, t, n, r) {
 		let i = this.generation;
-		this.shadowsCurrent = !1, this.preparedViews = /* @__PURE__ */ new Map(), this.clearClimateVisuals(), this.disposeScene(this.scene), this.scene.clear(), this.groundShadow = null, this.groundBox = null, this.roomHighlight = null, this.model = e, this.asset = t, this.scene.add(this.asset), this.materials = [], this.nodes = /* @__PURE__ */ new Map(), this.asset.traverse((e) => {
+		this.shadowsCurrent = !1, this.shadowsLater = !!this.options.shadowsAfter, this.addingShadows = null, this.preparedViews = /* @__PURE__ */ new Map(), this.clearClimateVisuals(), this.disposeScene(this.scene), this.scene.clear(), this.groundShadow = null, this.groundBox = null, this.roomHighlight = null, this.model = e, this.asset = t, this.scene.add(this.asset), this.materials = [], this.nodes = /* @__PURE__ */ new Map(), this.asset.traverse((e) => {
 			if (e.userData.controlId && this.nodes.set(e.userData.controlId, e), e.isMesh) {
 				e.castShadow = !e.userData.daylightWindowId, e.receiveShadow = !0, e.material = Array.isArray(e.material) ? e.material.map((e) => e.clone()) : e.material.clone();
 				for (let t of Array.isArray(e.material) ? e.material : [e.material]) t.isMeshBasicMaterial && this.materials.push([t, t.color.clone()]);
@@ -16459,13 +16472,13 @@ var cm = class {
 		let l = this.compiling = {};
 		this.renderSuspended = !0;
 		try {
-			for (await this.compileShown(); i === this.generation && this.shadowLights > 0 && this.hasBrokenShaders();) this.lowerShadowLimit(this.shadowLights), this.applyHouseScope(), await this.compileShown();
+			for (await this.compileShown(); i === this.generation && !this.shadowsLater && this.shadowLights > 0 && this.hasBrokenShaders();) this.lowerShadowLimit(this.shadowLights), this.applyHouseScope(), await this.compileShown();
 		} finally {
 			this.compiling === l && (this.compiling = null, this.renderSuspended = !1);
 		}
 		if (i !== this.generation) return !1;
 		let u = performance.now();
-		return this.renderer.domElement.dataset.compileMs = Math.round(u - c), this.deferShadows = !0, this.frameHeld = !!this.options.holdFirstFrame, this.setView(this.options.mode), this.frameHeld || (this.renderer.domElement.dataset.firstRenderMs = Math.round(performance.now() - u)), !0;
+		return this.renderer.domElement.dataset.compileMs = Math.round(u - c), this.deferShadows = !this.shadowsLater, this.frameHeld = !!this.options.holdFirstFrame, this.setView(this.options.mode), this.frameHeld || (this.renderer.domElement.dataset.firstRenderMs = Math.round(performance.now() - u)), !0;
 	}
 	showFirstFrame() {
 		if (!this.frameHeld) return;
@@ -16473,19 +16486,69 @@ var cm = class {
 		let e = performance.now();
 		this.render(), this.renderer.domElement.dataset.firstRenderMs = Math.round(performance.now() - e);
 	}
-	hasBrokenShaders() {
-		let e = !1;
+	hasBrokenShaders(e = this.shownPrograms()) {
+		let t = !1;
+		for (let n of e) {
+			try {
+				n.getUniforms();
+			} catch {}
+			n.diagnostics && !n.diagnostics.runnable && (t = !0);
+		}
+		return t;
+	}
+	shownPrograms() {
+		let e = /* @__PURE__ */ new Set();
 		return this.scene.traverseVisible((t) => {
-			if (!e && t.isMesh) for (let n of Array.isArray(t.material) ? t.material : [t.material]) {
+			if (t.isMesh) for (let n of Array.isArray(t.material) ? t.material : [t.material]) {
 				let t = n && this.renderer.properties.get(n).currentProgram;
-				if (t) {
-					try {
-						t.getUniforms();
-					} catch {}
-					t.diagnostics && !t.diagnostics.runnable && (e = !0);
-				}
+				t && e.add(t);
 			}
 		}), e;
+	}
+	castShadows(e) {
+		for (let t of this.shadowCasters ?? []) t.castShadow = e;
+	}
+	addShadows() {
+		return this.shadowsLater ? this.addingShadows ??= this.buildShadows() : Promise.resolve();
+	}
+	async buildShadows() {
+		let e = this.generation, t = () => e === this.generation;
+		await lm();
+		let n;
+		for (; t() && !this.contextLost && n !== this.shadowCasters && (n = this.shadowCasters, n.length);) if (!await this.compileShadows()) {
+			if (!t()) return;
+			this.lowerShadowLimit(this.shadowLights), this.applyHouseScope();
+		}
+		t() && (this.shadowsLater = !1, this.addingShadows = null, this.castShadows(!0), this.preparedViews = /* @__PURE__ */ new Map(), await this.fadeShadows());
+	}
+	async compileShadows() {
+		this.castShadows(!0);
+		let e, t;
+		try {
+			e = this.renderer.compileAsync(this.shownObjects(), this.camera, this.scene), t = this.shownPrograms();
+		} catch {
+			return !0;
+		} finally {
+			this.castShadows(!1);
+		}
+		return await this.programsReady(e), this.contextLost || !this.hasBrokenShaders(t);
+	}
+	async fadeShadows(e = 300) {
+		let t = this.shadowCasters, n = (e) => {
+			for (let n of t) n.shadow.intensity = e;
+		}, r = this.generation;
+		if (!t.length || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return this.render();
+		n(0), this.render();
+		let i;
+		await new Promise((t) => {
+			let a = (o) => {
+				i ??= o;
+				let s = Math.min(1, (o - i) / e);
+				if (n(s), r !== this.generation) return t();
+				this.render({ cameraOnly: !0 }), s < 1 ? requestAnimationFrame(a) : t();
+			};
+			requestAnimationFrame(a);
+		});
 	}
 	lowerShadowLimit(e) {
 		let t = Math.max(0, Math.min(e - 2, Math.floor(e * .75)));
@@ -16504,12 +16567,18 @@ var cm = class {
 		if (this.contextLost) return;
 		let { programs: e = [] } = this.renderer.info ?? {}, t = this.options?.onPrepare && setInterval(() => e.length && this.options?.onPrepare?.(.5 + e.filter((e) => e.isReady()).length / e.length / 2), 50);
 		try {
-			let t = this.shownObjects();
-			for (await this.renderer.compileAsync(t, this.camera, this.scene); !this.contextLost && e.some((e) => !e.isReady());) await new Promise((e) => setTimeout(e, 10));
-			if (!this.contextLost) for (let t of e) t.getUniforms();
+			let e = this.shownObjects();
+			await this.programsReady(this.renderer.compileAsync(e, this.camera, this.scene));
 		} catch {} finally {
 			t && clearInterval(t);
 		}
+	}
+	async programsReady(e) {
+		let { programs: t = [] } = this.renderer.info ?? {};
+		try {
+			for (await e; !this.contextLost && t.some((e) => !e.isReady());) await new Promise((e) => setTimeout(e, 10));
+			if (!this.contextLost) for (let e of t) e.getUniforms();
+		} catch {}
 	}
 	applyHouseScope() {
 		let e = this.model, n = e.houseFloor, r = e.members ? this.asset.children.filter((e) => e.userData.pickRoom) : [], i = new Set((e.members || []).map((e) => e.model));
@@ -16523,7 +16592,9 @@ var cm = class {
 			maxVaryings: o?.getParameter(o.MAX_VARYING_VECTORS) || Infinity,
 			maxLights: this.shadowLimit ?? Infinity
 		});
-		this.shadowLights = s.shadowLights, t(this.scene, this.profile?.shadowMapSize), this.renderer.domElement && (this.renderer.domElement.dataset.shadowLights = s.shadowLights), this.asset.updateMatrixWorld(!0);
+		this.shadowLights = s.shadowLights, t(this.scene, this.profile?.shadowMapSize), this.shadowCasters = [], this.scene.traverse((e) => {
+			e.isLight && e.castShadow && this.shadowCasters.push(e);
+		}), this.shadowsLater && this.castShadows(!1), this.renderer.domElement && (this.renderer.domElement.dataset.shadowLights = s.shadowLights), this.asset.updateMatrixWorld(!0);
 		let c = new dr();
 		for (let e of r.length ? r.filter((e) => e.visible) : [this.asset]) c.expandByObject(e);
 		c.isEmpty() && c.setFromObject(this.asset);
@@ -16673,11 +16744,12 @@ var cm = class {
 		return n && this.setStates(this.lastStates || /* @__PURE__ */ new Map()), !0;
 	}
 	isHouseViewPrepared(e) {
-		return !e?.houseView || this.preparedViews?.get(sm(e)) === !0;
+		return !e?.houseView || this.preparedViews?.get(cm(e)) === !0;
 	}
 	prepareHouseView(e) {
 		if (!this.canShowHouseView(e)) return Promise.resolve(!1);
-		let t = sm(e);
+		if (this.shadowsLater) return this.addShadows().then(() => this.prepareHouseView(e));
+		let t = cm(e);
 		if (this.preparedViews ||= /* @__PURE__ */ new Map(), this.isHouseViewPrepared(e)) return Promise.resolve(!0);
 		let n = this.preparedViews, r = n.get(t);
 		if (r) return r;
@@ -16694,6 +16766,9 @@ var cm = class {
 		}
 		let c = Promise.resolve(o).catch(() => {}).then(() => n === this.preparedViews ? s > 0 && this.hasBrokenShaders() ? (this.lowerShadowLimit(s), n.delete(t), this.prepareHouseView(e)) : (n.set(t, !0), !0) : !1);
 		return n.set(t, c), c;
+	}
+	releaseDecoders() {
+		Xp();
 	}
 	canShowHouseView(e) {
 		if (!this.asset || !this.model?.houseView || !e?.houseView || e.houseId !== this.model.houseId) return !1;
@@ -16857,7 +16932,7 @@ var cm = class {
 				n.light.color.copy(o), n.light.intensity = n.base * i, n.lightBase = {
 					color: n.light.color.clone(),
 					amount: i
-				}, n.effectRun ||= om(), n.effectRun.report(r.effect, !!r.on && !r.unavailable, performance.now() / 1e3), n.marker.material.color.set(r.unavailable ? "#88908b" : r.on ? o : "#697b6d");
+				}, n.effectRun ||= sm(), n.effectRun.report(r.effect, !!r.on && !r.unavailable, performance.now() / 1e3), n.marker.material.color.set(r.unavailable ? "#88908b" : r.on ? o : "#697b6d");
 				for (let [e, t] of n.mats) e.emissive.copy(o), e.emissiveIntensity = t * i;
 			}
 			this.ambient.intensity = this.daylight ? .12 : this.options.mode === "dollhouse" ? this.model.ambient ?? .22 : Math.max(this.model.ambient ?? .22, .55);
@@ -17038,7 +17113,7 @@ var cm = class {
 	}
 	triggerLightEffect(e, t) {
 		let n = this.fixtures?.get(e);
-		return !n?.light || !n.lightBase ? !1 : (n.effectRun ||= om(), n.effectRun.trigger(t, performance.now() / 1e3), this.render({ cameraOnly: !0 }), n.effectRun.animating);
+		return !n?.light || !n.lightBase ? !1 : (n.effectRun ||= sm(), n.effectRun.trigger(t, performance.now() / 1e3), this.render({ cameraOnly: !0 }), n.effectRun.animating);
 	}
 	applyLightEffects(e) {
 		let t = !1;
@@ -17117,7 +17192,7 @@ var cm = class {
 				this.render(), this.renderer.domElement.dataset.shadowsMs = Math.round(performance.now() - e);
 			});
 		} else this.renderer.shadowMap.needsUpdate = !e || !this.shadowsReady(), this.renderer.render(this.scene, this.camera), this.shadowsCurrent = !0;
-		this.model?.houseView && this.preparedViews && this.preparedViews.set(sm(this.model), !0), this.options.onRender?.();
+		this.model?.houseView && this.preparedViews && this.preparedViews.set(cm(this.model), !0), this.options.onRender?.();
 		let t = this.camera.matrixWorld.elements, n = (e) => t.slice(e, e + 3).map((e) => Math.round(e * 1e5) / 1e5);
 		this.container.dispatchEvent(new CustomEvent("room-camera-orientation", { detail: {
 			right: n(0),
@@ -17126,4 +17201,4 @@ var cm = class {
 		} }));
 	}
 };
-export { cm as SceneView };
+export { um as SceneView };

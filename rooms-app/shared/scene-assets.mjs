@@ -32,6 +32,14 @@ export function sceneLoader(renderer) {
   if (ktx2) loader.setKTX2Loader(ktx2);
   return loader;
 }
+/**
+ * Frees the texture decoders (worker threads and their WebAssembly memory).
+ * Only while nothing loads: the next room starts new ones.
+ */
+export function releaseDecoders() {
+  ktx2?.dispose();
+  ktx2 = undefined;
+}
 export function cloneScene(scene) {
   const result = clone(scene),
     resources = new Map();

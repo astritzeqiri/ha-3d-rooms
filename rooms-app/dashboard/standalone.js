@@ -113,6 +113,8 @@ async function start() {
     tellApp({ progress: detail.value }),
   );
   card.addEventListener("three-d-rooms-settled", ({ detail }) => {
+    // Shadows are in: what is on screen now is worth keeping as the picture.
+    if (detail.state === "complete") return tellApp({ complete: true });
     if (detail.state !== "shown") return tellApp(detail.state);
     // Two frames later the room, with its shadows, is really on screen.
     requestAnimationFrame(() =>

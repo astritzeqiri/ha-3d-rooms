@@ -1,3 +1,13 @@
+# 0.62.0 — room first, shadows after, 2026-12-24
+
+Released as 0.62.0, based on 0.61.0. With `shadowsAfter` (set by the card for `fill-page` only) `SceneView` opens with `castShadow` off on the lights the shadow budget chose; `addShadows()` then compiles the shadowed shader variants in the background, lowers the shadow limit if they do not link, and fades the shadows in through `light.shadow.intensity`. `uploadTextures` sends each shown room's textures to the GPU as it decodes. The card emits `three-d-rooms-settled` with `complete` when the shadows are in; the page forwards it as `{ complete: true }`. `releaseDecoders` ends the KTX2 workers after a full-screen load; the next load starts new ones.
+
+- Frontend tests, format check, build, host Python tests, and the native Python tests in the Home Assistant container pass.
+- iPhone 17 Pro simulator (iOS 26.5, Mac graphics), five-room house kept on the device, 6 runs each, time from launch until the live room is drawn on screen: 3.1 to 3.4 s before, 2.9 s after. Shadows are complete about 1 s later. The benchmark copies decoded textures to ASTC, as a phone does; the simulator otherwise uploads them uncompressed. This counts to the drawn frame, so it is not comparable with the 3.6 s noted for 0.61.0.
+- Web page memory in the simulator after loading: 470 MB before releasing the decoders, about 430 MB after.
+- Changing floors while shadows are being added, reloading the model, and the dashboard card work without errors in a browser.
+- Not checked: a real iPhone or iPad, and HACS download of this version.
+
 # 0.61.0 — faster opening on the full-screen page and iOS app, 2026-12-24
 
 Released as 0.61.0, based on 0.60.0. `SceneView.loadLayers` decodes rooms in parallel and compiles only the opening floor (`show`); `holdFirstFrame`/`showFirstFrame()` draw once, after states and daylight are set; `compileShown` waits for every program and runs its first-use check before the frame (a synchronous GL query mid-frame waits for all queued draws). `standalone.js` sends its startup requests together (`prefetchWS`, keyed by `shared/ws-requests.mjs`). The card emits `three-d-rooms-progress` (0 to 1) and `three-d-rooms-settled`; the page forwards them to the app's `room` message handler, and `data-room-signal` tells the app that it does. Static scripts are served with cache headers; `index.html` and `basis/` are not.

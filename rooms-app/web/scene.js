@@ -27,7 +27,7 @@ import {
 } from "../shared/occlusion.mjs";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { loadSceneAsset } from "../shared/scene-assets.mjs";
+import { loadSceneAsset, releaseDecoders } from "../shared/scene-assets.mjs";
 import { createEffectRun } from "../shared/light-effects.mjs";
 /**
  * What decides a view's shader variants: the rooms shown (their materials
@@ -39,6 +39,14 @@ function houseViewKey(model) {
     .sort()
     .join("|");
 }
+/** Resolves once the frame drawn now is on screen; a hidden page never draws one. */
+const nextPaint = () =>
+  new Promise((resolve) => {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => setTimeout(resolve)),
+    );
+    setTimeout(resolve, 500);
+  });
 export class SceneView {
   constructor(container, onPick = () => {}, options = {}) {
     this.options = {
@@ -239,8 +247,16 @@ export class SceneView {
           layer.assetCache,
           this.renderer,
         );
-        if (generation === this.generation)
+        if (generation === this.generation) {
+          // The graphics process takes the pictures in while other rooms
+          // decode and shaders build, instead of all during the first frame.
+          if (
+            !show?.members ||
+            show.members.some((m) => m.model === layer.model)
+          )
+            this.uploadTextures(asset.scene);
           this.options?.onPrepare?.(++decoded / layers.length / 2);
+        }
         return asset;
       }),
     );
@@ -285,9 +301,24 @@ export class SceneView {
       throw error;
     }
   }
+  /** Sends a scene's textures to the GPU ahead of its first draw. */
+  uploadTextures(scene) {
+    if (this.contextLost) return;
+    const textures = new Set();
+    scene.traverse((object) => {
+      for (const material of [object.material].flat())
+        for (const value of Object.values(material ?? {}))
+          if (value?.isTexture) textures.add(value);
+    });
+    for (const texture of textures) this.renderer.initTexture(texture);
+  }
   async prepareAsset(model, asset, started, show) {
     const generation = this.generation;
     this.shadowsCurrent = false;
+    // Shadows need heavier shaders and draw the house again for every light:
+    // with `shadowsAfter` the room opens without them (see `addShadows`).
+    this.shadowsLater = !!this.options.shadowsAfter;
+    this.addingShadows = null;
     // Shader variants belong to the previous scene's materials.
     this.preparedViews = new Map();
     this.clearClimateVisuals();
@@ -470,6 +501,7 @@ export class SceneView {
       // (only window panes and icons): drop shadows until it links.
       while (
         generation === this.generation &&
+        !this.shadowsLater &&
         this.shadowLights > 0 &&
         this.hasBrokenShaders()
       ) {
@@ -492,7 +524,7 @@ export class SceneView {
     // The first frame skips the shadow passes (each shadow-casting point light
     // is six extra scene draws, plus their own shaders); shadows follow in
     // the next frame, so the room appears sooner.
-    this.deferShadows = true;
+    this.deferShadows = !this.shadowsLater;
     this.frameHeld = !!this.options.holdFirstFrame;
     this.setView(this.options.mode);
     if (!this.frameHeld)
@@ -519,25 +551,121 @@ export class SceneView {
    * True when a shown material's shader failed to link (it then draws
    * nothing). Asking a program for its uniforms runs three's link check.
    */
-  hasBrokenShaders() {
+  hasBrokenShaders(programs = this.shownPrograms()) {
     let broken = false;
+    for (const program of programs) {
+      try {
+        program.getUniforms();
+      } catch {
+        /* A lost context: nothing to check. */
+      }
+      if (program.diagnostics && !program.diagnostics.runnable) broken = true;
+    }
+    return broken;
+  }
+  /** The shader programs the shown materials use now. */
+  shownPrograms() {
+    const programs = new Set();
     this.scene.traverseVisible((object) => {
-      if (broken || !object.isMesh) return;
+      if (!object.isMesh) return;
       for (const material of Array.isArray(object.material)
         ? object.material
         : [object.material]) {
         const program =
           material && this.renderer.properties.get(material).currentProgram;
-        if (!program) continue;
-        try {
-          program.getUniforms();
-        } catch {
-          /* A lost context: nothing to check. */
-        }
-        if (program.diagnostics && !program.diagnostics.runnable) broken = true;
+        if (program) programs.add(program);
       }
     });
-    return broken;
+    return programs;
+  }
+  /** Whether the lights the shadow budget chose cast their shadows. */
+  castShadows(on) {
+    for (const light of this.shadowCasters ?? []) light.castShadow = on;
+  }
+  /**
+   * The room is on screen without shadows (`shadowsLater`): build the shaders
+   * that draw them in the background, then fade the shadows in. Resolves when
+   * they are drawn, or at once when there is nothing to add.
+   */
+  addShadows() {
+    if (!this.shadowsLater) return Promise.resolve();
+    return (this.addingShadows ??= this.buildShadows());
+  }
+  async buildShadows() {
+    const generation = this.generation;
+    const current = () => generation === this.generation;
+    // Let the room reach the screen first.
+    await nextPaint();
+    // Another floor picked meanwhile has other lights: build for that one.
+    let built;
+    while (current() && !this.contextLost && built !== this.shadowCasters) {
+      built = this.shadowCasters;
+      if (!built.length) break;
+      if (await this.compileShadows()) continue;
+      if (!current()) return;
+      // Too many shadow lights for this GPU: try again with fewer.
+      this.lowerShadowLimit(this.shadowLights);
+      this.applyHouseScope();
+    }
+    if (!current()) return;
+    this.shadowsLater = false;
+    this.addingShadows = null;
+    this.castShadows(true);
+    // Drawn without shadows so far: that prepared no view.
+    this.preparedViews = new Map();
+    await this.fadeShadows();
+  }
+  /**
+   * Compiles the shown materials with shadows while frames go on without them.
+   * False when a shader does not link.
+   */
+  async compileShadows() {
+    // The lights cast for the length of the compile call only.
+    this.castShadows(true);
+    let compiled, shadowed;
+    try {
+      compiled = this.renderer.compileAsync(
+        this.shownObjects(),
+        this.camera,
+        this.scene,
+      );
+      shadowed = this.shownPrograms();
+    } catch {
+      return true; // The first render compiles whatever is missing.
+    } finally {
+      this.castShadows(false);
+    }
+    await this.programsReady(compiled);
+    return this.contextLost || !this.hasBrokenShaders(shadowed);
+  }
+  /** Shadows darken over a moment instead of snapping in. */
+  async fadeShadows(duration = 300) {
+    const lights = this.shadowCasters,
+      fade = (amount) => {
+        for (const light of lights) light.shadow.intensity = amount;
+      };
+    const generation = this.generation;
+    if (
+      !lights.length ||
+      document.hidden ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return this.render();
+    fade(0);
+    this.render();
+    let start;
+    await new Promise((resolve) => {
+      const step = (time) => {
+        start ??= time;
+        const amount = Math.min(1, (time - start) / duration);
+        fade(amount);
+        if (generation !== this.generation) return resolve();
+        this.render({ cameraOnly: true });
+        if (amount < 1) requestAnimationFrame(step);
+        else resolve();
+      };
+      requestAnimationFrame(step);
+    });
   }
   /** Allow fewer shadow-casting lights than `failedAt` from now on. */
   lowerShadowLimit(failedAt) {
@@ -579,7 +707,20 @@ export class SceneView {
       // three compiles every material of the object it is given, shown or
       // not; hand it only what is visible (lights come from the scene).
       const shown = this.shownObjects();
-      await this.renderer.compileAsync(shown, this.camera, this.scene);
+      await this.programsReady(
+        this.renderer.compileAsync(shown, this.camera, this.scene),
+      );
+    } catch {
+      /* The first render compiles whatever is missing. */
+    } finally {
+      if (reporting) clearInterval(reporting);
+    }
+  }
+  /** Waits until every shader is built and checked; never rejects. */
+  async programsReady(compiled) {
+    const { programs = [] } = this.renderer.info ?? {};
+    try {
+      await compiled;
       // three waits for one program per material; a see-through, two-sided
       // material has two. Using an unfinished one freezes the first frame.
       while (!this.contextLost && programs.some((p) => !p.isReady()))
@@ -590,8 +731,6 @@ export class SceneView {
         for (const program of programs) program.getUniforms();
     } catch {
       /* The first render compiles whatever is missing. */
-    } finally {
-      if (reporting) clearInterval(reporting);
     }
   }
   /**
@@ -633,6 +772,11 @@ export class SceneView {
     );
     this.shadowLights = shadows.shadowLights;
     capShadowMapSize(this.scene, this.profile?.shadowMapSize);
+    this.shadowCasters = [];
+    this.scene.traverse((o) => {
+      if (o.isLight && o.castShadow) this.shadowCasters.push(o);
+    });
+    if (this.shadowsLater) this.castShadows(false);
     if (this.renderer.domElement)
       this.renderer.domElement.dataset.shadowLights = shadows.shadowLights;
     // Manual house placements and restored control transforms must reach world space before fitting the camera.
@@ -939,6 +1083,9 @@ export class SceneView {
    */
   prepareHouseView(model) {
     if (!this.canShowHouseView(model)) return Promise.resolve(false);
+    // Its shaders depend on the shadows, which this scene still has to get.
+    if (this.shadowsLater)
+      return this.addShadows().then(() => this.prepareHouseView(model));
     const key = houseViewKey(model);
     this.preparedViews ||= new Map();
     if (this.isHouseViewPrepared(model)) return Promise.resolve(true);
@@ -986,6 +1133,10 @@ export class SceneView {
       });
     views.set(key, ready);
     return ready;
+  }
+  /** Frees the texture decoders, for a page that loads no other room. */
+  releaseDecoders() {
+    releaseDecoders();
   }
   /** Whether the loaded house has every room of `model` to show. */
   canShowHouseView(model) {

@@ -425,6 +425,132 @@ test("a held first frame is drawn once, when asked for", () => {
   assert.equal(drawn, 1);
   assert.ok("firstRenderMs" in view.renderer.domElement.dataset);
 });
+/** A view with just enough renderer to follow which draws have shadows. */
+function shadowView({ link = () => true } = {}) {
+  const view = Object.create(SceneView.prototype);
+  const programs = [],
+    current = new Map(),
+    draws = [];
+  const lights = [new THREE.SpotLight(), new THREE.SpotLight()];
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(),
+    new THREE.MeshStandardMaterial(),
+  );
+  view.scene = new THREE.Scene();
+  view.scene.add(...lights, mesh);
+  const casting = () => lights.filter((light) => light.castShadow).length;
+  view.renderer = {
+    domElement: { dataset: {} },
+    info: { programs },
+    properties: {
+      get: (material) => ({ currentProgram: current.get(material) }),
+    },
+    compileAsync: async () => {
+      const count = casting();
+      const program = {
+        isReady: () => true,
+        getUniforms() {
+          this.diagnostics = { runnable: link(count) };
+        },
+      };
+      programs.push(program);
+      current.set(mesh.material, program);
+    },
+  };
+  view.fixtures = new Map();
+  view.generation = 0;
+  view.shadowsLater = true;
+  view.shadowCasters = lights;
+  view.shadowLights = lights.length;
+  view.applyHouseScope = () => {
+    const limit = view.shadowLimit ?? Infinity;
+    view.shadowCasters = lights.slice(0, limit);
+    view.shadowLights = view.shadowCasters.length;
+  };
+  view.render = () => draws.push(casting());
+  view.castShadows(false);
+  return { view, lights, draws, casting };
+}
+/** Runs `work` in a page that draws frames; `calm` asks for reduced motion. */
+async function inPage(work, { calm = false } = {}) {
+  const saved = {};
+  let time = 0;
+  const page = {
+    requestAnimationFrame: (f) => setTimeout(() => f((time += 100))),
+    document: { hidden: false },
+    matchMedia: () => ({ matches: calm }),
+  };
+  for (const key of Object.keys(page)) {
+    saved[key] = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, {
+      value: page[key],
+      configurable: true,
+      writable: true,
+    });
+  }
+  try {
+    await work();
+  } finally {
+    for (const [key, was] of Object.entries(saved))
+      if (was) Object.defineProperty(globalThis, key, was);
+      else delete globalThis[key];
+  }
+}
+test("shadows join a room that is already shown, and fade in", () =>
+  inPage(async () => {
+    const { view, lights, draws, casting } = shadowView();
+    const adding = view.addShadows();
+    assert.equal(view.addShadows(), adding, "asked twice, built once");
+    assert.equal(casting(), 0, "frames go on without shadows meanwhile");
+    await adding;
+    assert.equal(view.shadowsLater, false);
+    assert.equal(casting(), 2);
+    assert.ok(draws.length > 2 && draws.every((count) => count === 2));
+    assert.deepEqual(
+      lights.map((light) => light.shadow.intensity),
+      [1, 1],
+    );
+    await view.addShadows();
+  }));
+test("reduced motion adds the shadows in one step", () =>
+  inPage(
+    async () => {
+      const { view, draws } = shadowView();
+      await view.addShadows();
+      assert.deepEqual(draws, [2]);
+    },
+    { calm: true },
+  ));
+test("shadows this GPU cannot link are tried again with fewer lights", () =>
+  inPage(async () => {
+    const { view, casting } = shadowView({ link: (count) => count < 1 });
+    await view.addShadows();
+    assert.equal(casting(), 0);
+    assert.equal(view.shadowsLater, false);
+  }));
+test("another floor picked meanwhile gets its own shadows", () =>
+  inPage(async () => {
+    const { view, lights, draws, casting } = shadowView();
+    const compile = view.renderer.compileAsync;
+    let compiles = 0;
+    view.renderer.compileAsync = async () => {
+      await compile();
+      if (++compiles === 1) view.shadowCasters = [lights[1]];
+    };
+    await view.addShadows();
+    assert.equal(compiles, 2);
+    assert.equal(casting(), 1);
+    assert.ok(draws.every((count) => count === 1));
+  }));
+test("a room replaced meanwhile keeps its shadows to itself", () =>
+  inPage(async () => {
+    const { view, draws } = shadowView();
+    const adding = view.addShadows();
+    view.generation++;
+    await adding;
+    assert.deepEqual(draws, []);
+    assert.equal(view.shadowsLater, true, "the new scene adds its own");
+  }));
 test("compiling covers hidden airflow, but not that of other rooms", () => {
   const view = Object.create(SceneView.prototype);
   view.scene = new THREE.Scene();
