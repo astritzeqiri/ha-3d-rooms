@@ -1,3 +1,9 @@
+## Unreleased
+
+- **The iOS app and full-screen page open faster.** A room already kept on the device used to be drawn three times before it was shown, and its shaders were partly built and checked while drawing. It is now drawn once, with everything ready beforehand; the rooms of a house unpack side by side, and the page asks Home Assistant for everything it needs at once. The page's scripts are also kept by the browser between visits (a new version still loads at once).
+- **One loading bar for the whole load.** The bar used to cover only the download and disappeared during "Preparing the 3D view…". It now runs from start to finish, and a room read from the device says "Opening" instead of "Downloading".
+- **For the iOS app:** the full-screen page now tells the app how far the room is and when it is on screen, so the app can show the room's last picture meanwhile (needs the next app version).
+
 ## 0.60.0
 
 - **Nicer values for sensors.** An extra entity can now show its value on the model, not just an icon: as a chip (icon and value) or the value on its own, with or without its name. Choose which attribute to read, the number of decimals and the unit (or hide it), and add rules that colour a value or replace its text, for example a cost above 50 € in red, or "on" reading "Open". Text sensors work too. The settings are in the icon's new Value panel, with a live preview.

@@ -18,13 +18,22 @@ from .const import DOMAIN, STATIC_URL, VERSION
 from .models import ModelStore
 from .repairs import HealthMonitor, clear_issues
 from .services import async_register_services
-from .standalone import StandalonePageView
+from .standalone import StandalonePageView, preload_links
 
 
 async def async_setup(hass, config):
     """Register code-only static assets and authenticated APIs once per process."""
+    # Scripts are named by content or carry `?v=` (see `assets_version`), so the
+    # browser may keep them without asking again: asking costs every opening a
+    # round trip per file. The longer paths win; those files keep their names
+    # across releases and are checked each time.
+    files = Path(__file__).parent / "frontend"
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), False)]
+        [
+            StaticPathConfig(f"{STATIC_URL}/index.html", str(files / "index.html"), False),
+            StaticPathConfig(f"{STATIC_URL}/basis", str(files / "basis"), False),
+            StaticPathConfig(STATIC_URL, str(files), True),
+        ]
     )
     hass.http.register_view(HouseReplaceView(hass))
     hass.http.register_view(ModelUploadView(hass))
@@ -56,6 +65,7 @@ async def async_setup_entry(hass, entry):
     card = Path(__file__).parent / "frontend" / "three-d-rooms-card.js"
     built = await hass.async_add_executor_job(lambda: int(card.stat().st_mtime))
     hass.data[DOMAIN]["assets_version"] = f"{VERSION}.{built}"
+    hass.data[DOMAIN]["preload_links"] = await hass.async_add_executor_job(preload_links, card.parent)
     module_url = f"{STATIC_URL}/three-d-rooms-card.js?v={VERSION}.{built}"
     # HA loads this ES module on every frontend, including dashboard-only visits.
     # No user-managed Lovelace resource or second HACS download is needed.
@@ -85,5 +95,6 @@ async def async_unload_entry(hass, entry):
         async with runtime.lock:
             hass.data[DOMAIN].pop("runtime", None)
     hass.data[DOMAIN].pop("assets_version", None)
+    hass.data[DOMAIN].pop("preload_links", None)
     frontend.async_remove_panel(hass, DOMAIN)
     return True

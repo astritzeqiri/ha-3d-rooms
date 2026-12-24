@@ -223,26 +223,38 @@ export class SceneView {
     }
     return this.prepareAsset(model, gltf.scene, started);
   }
-  async loadLayers(model, layers) {
+  /** `show` is the floor or room of this house to open on, if not all of it. */
+  async loadLayers(model, layers, { show } = {}) {
     const started = performance.now(),
       generation = ++this.generation;
     const root = new THREE.Group();
     let cacheHits = 0;
     const cacheSizes = [];
-    try {
-      for (const layer of layers) {
-        const gltf = await loadSceneAsset(
+    // Rooms decode side by side: their textures unpack in worker threads.
+    let decoded = 0;
+    const loaded = await Promise.allSettled(
+      layers.map(async (layer) => {
+        const asset = await loadSceneAsset(
           layer.url,
           layer.assetCache,
           this.renderer,
         );
+        if (generation === this.generation)
+          this.options?.onPrepare?.(++decoded / layers.length / 2);
+        return asset;
+      }),
+    );
+    const failed = loaded.find((result) => result.status === "rejected");
+    if (failed || generation !== this.generation) {
+      for (const { value } of loaded) if (value) this.disposeScene(value.scene);
+      if (generation !== this.generation) return false;
+      throw failed.reason;
+    }
+    try {
+      for (const [index, layer] of layers.entries()) {
+        const gltf = loaded[index].value;
         if (gltf.hit) cacheHits++;
         cacheSizes.push(Math.round((gltf.bytes || 0) / 1024 / 1024));
-        if (generation !== this.generation) {
-          this.disposeScene(gltf.scene);
-          this.disposeScene(root);
-          return false;
-        }
         gltf.scene.traverse((object) => {
           if (object.userData.appearanceId)
             object.userData.appearanceVisible =
@@ -267,13 +279,13 @@ export class SceneView {
       this.renderer.domElement.dataset.assetCacheMb = cacheSizes.join(",");
       this.renderer.domElement.dataset.assetCache =
         cacheHits === layers.length ? "hit" : cacheHits ? "partial" : "miss";
-      return this.prepareAsset(model, root, started);
+      return await this.prepareAsset(model, root, started, show);
     } catch (error) {
       this.disposeScene(root);
       throw error;
     }
   }
-  async prepareAsset(model, asset, started) {
+  async prepareAsset(model, asset, started, show) {
     const generation = this.generation;
     this.shadowsCurrent = false;
     // Shader variants belong to the previous scene's materials.
@@ -438,6 +450,11 @@ export class SceneView {
         .clone()
         .add(new THREE.Vector3(size * 0.7, size * 0.65, size * 0.7))
         .toArray();
+    // Opening on one floor: build that floor's shaders, not the house's first.
+    if (show && show !== model && this.canShowHouseView(show)) {
+      this.model = show;
+      this.applyHouseScope();
+    }
     const prepared = performance.now();
     this.renderer.domElement.dataset.prepareMs = Math.round(prepared - started);
     // Build the shown materials' shaders before the first draw. The graphics
@@ -476,11 +493,27 @@ export class SceneView {
     // is six extra scene draws, plus their own shaders); shadows follow in
     // the next frame, so the room appears sooner.
     this.deferShadows = true;
+    this.frameHeld = !!this.options.holdFirstFrame;
     this.setView(this.options.mode);
-    this.renderer.domElement.dataset.firstRenderMs = Math.round(
-      performance.now() - compiled,
-    );
+    if (!this.frameHeld)
+      this.renderer.domElement.dataset.firstRenderMs = Math.round(
+        performance.now() - compiled,
+      );
     return true;
+  }
+  /**
+   * Draws the frame `holdFirstFrame` kept back. The owner first applies the
+   * floor, device states and daylight, each of which would otherwise draw the
+   * whole scene (and all its shadows) again before anyone sees it.
+   */
+  showFirstFrame() {
+    if (!this.frameHeld) return;
+    this.frameHeld = false;
+    const started = performance.now();
+    this.render();
+    this.renderer.domElement.dataset.firstRenderMs = Math.round(
+      performance.now() - started,
+    );
   }
   /**
    * True when a shown material's shader failed to link (it then draws
@@ -516,19 +549,49 @@ export class SceneView {
     if (this.renderer.domElement)
       this.renderer.domElement.dataset.shadowLimit = this.shadowLimit;
   }
+  /** What a compile must cover, in the shape three's `compile` walks. */
+  shownObjects() {
+    return {
+      traverse: (visit) => {
+        this.scene.traverseVisible(visit);
+        // Airflow stays hidden until its device's state arrives, which may be
+        // just before the first frame: have its shaders ready too.
+        for (const fixture of this.fixtures?.values() ?? [])
+          if (!fixture.outOfScope)
+            for (const { group } of fixture.climateVisuals ?? [])
+              if (!group.visible) group.traverse(visit);
+      },
+      traverseVisible: () => {},
+    };
+  }
   /** Compile the shaders of what is shown; never rejects. */
   async compileShown() {
     if (this.contextLost) return;
+    const { programs = [] } = this.renderer.info ?? {};
+    // Decoding was the first half of the preparation; shaders are the rest.
+    const report = () =>
+      programs.length &&
+      this.options?.onPrepare?.(
+        0.5 + programs.filter((p) => p.isReady()).length / programs.length / 2,
+      );
+    const reporting = this.options?.onPrepare && setInterval(report, 50);
     try {
       // three compiles every material of the object it is given, shown or
       // not; hand it only what is visible (lights come from the scene).
-      const shown = {
-        traverse: (visit) => this.scene.traverseVisible(visit),
-        traverseVisible: () => {},
-      };
+      const shown = this.shownObjects();
       await this.renderer.compileAsync(shown, this.camera, this.scene);
+      // three waits for one program per material; a see-through, two-sided
+      // material has two. Using an unfinished one freezes the first frame.
+      while (!this.contextLost && programs.some((p) => !p.isReady()))
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      // A program's first use asks the driver about it, and the answer waits
+      // for everything drawn so far: ask now, not halfway through a frame.
+      if (!this.contextLost)
+        for (const program of programs) program.getUniforms();
     } catch {
       /* The first render compiles whatever is missing. */
+    } finally {
+      if (reporting) clearInterval(reporting);
     }
   }
   /**
@@ -894,10 +957,7 @@ export class SceneView {
       viewShadows = this.shadowLights;
       // three compiles every material of the object it is given, shown or
       // not; hand it only what this view shows (lights come from the scene).
-      const shown = {
-        traverse: (visit) => this.scene.traverseVisible(visit),
-        traverseVisible: () => {},
-      };
+      const shown = this.shownObjects();
       compiled = this.renderer.compileAsync(shown, this.camera, this.scene);
     } catch {
       compiled = Promise.resolve();
@@ -1797,7 +1857,7 @@ export class SceneView {
       this.shadowsCurrent = false;
       return;
     }
-    if (this.renderSuspended) {
+    if (this.renderSuspended || this.frameHeld) {
       if (!cameraOnly) this.shadowsCurrent = false;
       return;
     }

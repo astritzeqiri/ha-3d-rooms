@@ -2,6 +2,7 @@ import { sceneAssetKey } from "../shared/scene-sessions.mjs";
 import { sceneBlob, sceneOwner } from "../shared/scene-download.mjs";
 import { houseLoadPlan } from "../shared/house-floors.mjs";
 import { sceneVariant } from "../shared/render-profile.mjs";
+import { modelsRequest } from "../shared/ws-requests.mjs";
 /**
  * With the floor switcher on, a house card loads the whole house once and
  * reports its views; the card then shows any floor without another load.
@@ -16,10 +17,7 @@ export async function connectModel(hass, config, origin, fetcher = fetch) {
       // `onModel({ model, configured, views })` reports the rooms and devices
       // before any 3D download, so the card can offer its panels meanwhile.
       async load({ onProgress, onModel, fresh = false } = {}) {
-        const models = await hass.callWS({
-          type: "three_d_rooms/request",
-          operation: "models",
-        });
+        const models = await hass.callWS(modelsRequest());
         const configured = models.find((m) => m.id === config.model);
         if (!configured)
           throw new Error(

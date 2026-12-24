@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { standaloneViewURL } from "../shared/component.mjs";
 import {
   createStandaloneHass,
+  prefetchWS,
   tokenStore,
 } from "../dashboard/standalone-hass.mjs";
 
@@ -112,4 +113,28 @@ test("transparent preview art must be a well-formed bounded WebP", () => {
   assert.throws(() =>
     validateThumbnailArt("data:image/webp;base64," + "A".repeat(140001)),
   );
+});
+
+test("a prefetched answer is used once, then asked for again", async () => {
+  const sent = [];
+  const connection = {
+    // Like the real connection, which adds its own id to what it is given.
+    sendMessagePromise: async (message) => {
+      message.id = sent.push(message.type);
+      return `answer ${sent.length}`;
+    },
+  };
+  const shim = createStandaloneHass({
+    auth: {},
+    connection,
+    user: {},
+    origin: "https://ha.example.com",
+    onChange() {},
+    prefetched: prefetchWS(connection, [{ type: "models" }]),
+  });
+  const hass = shim.build();
+  assert.equal(await hass.callWS({ type: "models" }), "answer 1");
+  assert.equal(await hass.callWS({ type: "models" }), "answer 2");
+  assert.equal(await hass.callWS({ type: "other" }), "answer 3");
+  assert.deepEqual(sent, ["models", "models", "other"]);
 });

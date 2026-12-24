@@ -80,7 +80,7 @@ export async function sceneBlob(
   const stored = storedSceneKey(hass.user?.id, model, variant);
   entry.promise = (async () => {
     let blob = fresh ? null : await readStoredScene(stored, revision);
-    if (blob) report({ loaded: blob.size, total: blob.size });
+    if (blob) report({ loaded: blob.size, total: blob.size, stored: true });
     else {
       const path = `/api/three_d_rooms/models/${encodeURIComponent(model.id)}/scene.glb?v=${encodeURIComponent(revision)}&variant=${encodeURIComponent(variant)}`;
       // A reload asks the browser not to answer from its HTTP cache either.

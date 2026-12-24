@@ -538,7 +538,7 @@ function te(e, t, n) {
 	}
 	e.setState(r, !0);
 }
-var ne = async (e, t) => {
+var L = async (e, t) => {
 	let n = !0, r = () => {
 		n = !0;
 	};
@@ -554,7 +554,7 @@ var ne = async (e, t) => {
 		throw e.removeEventListener("ready", r), t;
 	}
 };
-function L(e, t) {
+function R(e, t) {
 	let n = e.state;
 	if (n === void 0) return;
 	let { entity_id: r, new_state: i } = t.data;
@@ -564,7 +564,7 @@ function L(e, t) {
 		delete t[r], e.setState(t, !0);
 	}
 }
-async function R(e) {
+async function z(e) {
 	let t = await P(e), n = {};
 	for (let e = 0; e < t.length; e++) {
 		let r = t[e];
@@ -572,9 +572,9 @@ async function R(e) {
 	}
 	return n;
 }
-var z = (e, t) => e.subscribeEvents((e) => L(t, e), "state_changed"), B = (e) => d(e.haVersion, 2022, 4, 0) ? N(e, "_ent", void 0, ne) : N(e, "_ent", R, z), re = (e, t) => B(e).subscribe(t);
+var B = (e, t) => e.subscribeEvents((e) => R(t, e), "state_changed"), V = (e) => d(e.haVersion, 2022, 4, 0) ? N(e, "_ent", void 0, L) : N(e, "_ent", z, B), ne = (e, t) => V(e).subscribe(t);
 // node_modules/home-assistant-js-websocket/dist/index.js
-async function V(e) {
+async function H(e) {
 	let t = Object.assign({
 		setupRetry: 0,
 		createSocket: h
@@ -582,17 +582,17 @@ async function V(e) {
 	return new _(await t.createSocket(t), t);
 }
 // dashboard/standalone-hass.mjs
-function ie({ auth: e, connection: t, user: n, config: r, origin: i, onChange: a, fetcher: o = (...e) => fetch(...e), formatEntityState: s, language: c }) {
-	let l = {}, u = !0, d = () => ({
-		states: l,
+function re({ auth: e, connection: t, user: n, config: r, origin: i, onChange: a, fetcher: o = (...e) => fetch(...e), formatEntityState: s, language: c, prefetched: l }) {
+	let u = {}, d = !0, f = () => ({
+		states: u,
 		user: n,
 		config: r,
 		auth: e,
 		connection: t,
-		connected: u,
+		connected: d,
 		language: c,
 		...s ? { formatEntityState: s } : {},
-		callWS: (e) => t.sendMessagePromise(e),
+		callWS: (e) => l?.take(e) ?? t.sendMessagePromise(e),
 		callService: (e, n, r, i) => I(t, e, n, r, i),
 		hassUrl: (e = "") => new URL(e, i).toString(),
 		fetchWithAuth: async (t, n = {}) => {
@@ -603,19 +603,30 @@ function ie({ auth: e, connection: t, user: n, config: r, origin: i, onChange: a
 				headers: r
 			});
 		}
-	}), f = () => a(d());
+	}), p = () => a(f());
 	return {
-		build: d,
+		build: f,
 		setStates(e) {
-			l = e, f();
+			u = e, p();
 		},
-		refresh: f,
+		refresh: p,
 		setConnected(e) {
-			u !== e && (u = e, f());
+			d !== e && (d = e, p());
 		}
 	};
 }
-var H = (e) => ({
+function U(e, t) {
+	let n = /* @__PURE__ */ new Map();
+	for (let r of t) {
+		let t = JSON.stringify(r), i = e.sendMessagePromise(r);
+		i.catch(() => {}), n.set(t, i);
+	}
+	return { take(e) {
+		let t = JSON.stringify(e), r = n.get(t);
+		return n.delete(t), r;
+	} };
+}
+var ie = (e) => ({
 	loadTokens() {
 		try {
 			return JSON.parse(e.getItem("hassTokens"));
@@ -628,7 +639,7 @@ var H = (e) => ({
 			t ? e.setItem("hassTokens", JSON.stringify(t)) : e.removeItem("hassTokens");
 		} catch {}
 	}
-}), U = {
+}), W = {
 	"mdi:lightbulb": "M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z",
 	"mdi:lightbulb-outline": "M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z",
 	"mdi:ceiling-light": "M8,9H11V4H13V9H16L20,17H4L8,9M14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18H14Z",
@@ -665,203 +676,203 @@ var H = (e) => ({
 	"mdi:sofa": "M12.5 7C12.5 5.89 13.39 5 14.5 5H18C19.1 5 20 5.9 20 7V9.16C18.84 9.57 18 10.67 18 11.97V14H12.5V7M6 11.96V14H11.5V7C11.5 5.89 10.61 5 9.5 5H6C4.9 5 4 5.9 4 7V9.15C5.16 9.56 6 10.67 6 11.96M20.66 10.03C19.68 10.19 19 11.12 19 12.12V15H5V12C5 10.9 4.11 10 3 10S1 10.9 1 12V17C1 18.1 1.9 19 3 19V21H5V19H19V21H21V19C22.1 19 23 18.1 23 17V12C23 10.79 21.91 9.82 20.66 10.03Z",
 	"mdi:home": "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z",
 	"mdi:star": "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z"
-}, W = [
+}, G = [
 	["Lights", [
 		[
 			"mdi:lightbulb",
 			"Bulb",
-			U["mdi:lightbulb"]
+			W["mdi:lightbulb"]
 		],
 		[
 			"mdi:lightbulb-outline",
 			"Bulb outline",
-			U["mdi:lightbulb-outline"]
+			W["mdi:lightbulb-outline"]
 		],
 		[
 			"mdi:ceiling-light",
 			"Ceiling light",
-			U["mdi:ceiling-light"]
+			W["mdi:ceiling-light"]
 		],
 		[
 			"mdi:lamp",
 			"Table lamp",
-			U["mdi:lamp"]
+			W["mdi:lamp"]
 		],
 		[
 			"mdi:floor-lamp",
 			"Floor lamp",
-			U["mdi:floor-lamp"]
+			W["mdi:floor-lamp"]
 		],
 		[
 			"mdi:desk-lamp",
 			"Desk lamp",
-			U["mdi:desk-lamp"]
+			W["mdi:desk-lamp"]
 		],
 		[
 			"mdi:wall-sconce",
 			"Wall light",
-			U["mdi:wall-sconce"]
+			W["mdi:wall-sconce"]
 		],
 		[
 			"mdi:outdoor-lamp",
 			"Outdoor light",
-			U["mdi:outdoor-lamp"]
+			W["mdi:outdoor-lamp"]
 		],
 		[
 			"mdi:led-strip",
 			"LED strip",
-			U["mdi:led-strip"]
+			W["mdi:led-strip"]
 		],
 		[
 			"mdi:string-lights",
 			"String lights",
-			U["mdi:string-lights"]
+			W["mdi:string-lights"]
 		]
 	]],
 	["Doors & windows", [
 		[
 			"mdi:door",
 			"Door",
-			U["mdi:door"]
+			W["mdi:door"]
 		],
 		[
 			"mdi:door-open",
 			"Open door",
-			U["mdi:door-open"]
+			W["mdi:door-open"]
 		],
 		[
 			"mdi:door-sliding",
 			"Sliding door",
-			U["mdi:door-sliding"]
+			W["mdi:door-sliding"]
 		],
 		[
 			"mdi:garage",
 			"Garage",
-			U["mdi:garage"]
+			W["mdi:garage"]
 		],
 		[
 			"mdi:window-closed-variant",
 			"Window",
-			U["mdi:window-closed-variant"]
+			W["mdi:window-closed-variant"]
 		],
 		[
 			"mdi:window-open-variant",
 			"Open window",
-			U["mdi:window-open-variant"]
+			W["mdi:window-open-variant"]
 		],
 		[
 			"mdi:blinds-horizontal",
 			"Blinds",
-			U["mdi:blinds-horizontal"]
+			W["mdi:blinds-horizontal"]
 		],
 		[
 			"mdi:roller-shade",
 			"Roller shade",
-			U["mdi:roller-shade"]
+			W["mdi:roller-shade"]
 		],
 		[
 			"mdi:curtains",
 			"Curtains",
-			U["mdi:curtains"]
+			W["mdi:curtains"]
 		],
 		[
 			"mdi:lock",
 			"Lock",
-			U["mdi:lock"]
+			W["mdi:lock"]
 		],
 		[
 			"mdi:lock-open-variant",
 			"Unlocked",
-			U["mdi:lock-open-variant"]
+			W["mdi:lock-open-variant"]
 		]
 	]],
 	["Other", [
 		[
 			"mdi:air-conditioner",
 			"Air conditioner",
-			U["mdi:air-conditioner"]
+			W["mdi:air-conditioner"]
 		],
 		[
 			"mdi:fan",
 			"Fan",
-			U["mdi:fan"]
+			W["mdi:fan"]
 		],
 		[
 			"mdi:thermometer",
 			"Thermometer",
-			U["mdi:thermometer"]
+			W["mdi:thermometer"]
 		],
 		[
 			"mdi:radiator",
 			"Radiator",
-			U["mdi:radiator"]
+			W["mdi:radiator"]
 		],
 		[
 			"mdi:television",
 			"TV",
-			U["mdi:television"]
+			W["mdi:television"]
 		],
 		[
 			"mdi:speaker",
 			"Speaker",
-			U["mdi:speaker"]
+			W["mdi:speaker"]
 		],
 		[
 			"mdi:power-plug",
 			"Plug",
-			U["mdi:power-plug"]
+			W["mdi:power-plug"]
 		],
 		[
 			"mdi:power",
 			"Power",
-			U["mdi:power"]
+			W["mdi:power"]
 		],
 		[
 			"mdi:flash",
 			"Flash",
-			U["mdi:flash"]
+			W["mdi:flash"]
 		],
 		[
 			"mdi:play",
 			"Play",
-			U["mdi:play"]
+			W["mdi:play"]
 		],
 		[
 			"mdi:desk",
 			"Desk",
-			U["mdi:desk"]
+			W["mdi:desk"]
 		],
 		[
 			"mdi:bed",
 			"Bed",
-			U["mdi:bed"]
+			W["mdi:bed"]
 		],
 		[
 			"mdi:sofa",
 			"Sofa",
-			U["mdi:sofa"]
+			W["mdi:sofa"]
 		],
 		[
 			"mdi:home",
 			"Home",
-			U["mdi:home"]
+			W["mdi:home"]
 		],
 		[
 			"mdi:star",
 			"Star",
-			U["mdi:star"]
+			W["mdi:star"]
 		]
 	]]
-], G = new Map(W.flatMap(([, e]) => e.map(([e, t, n]) => [e, {
+], ae = new Map(G.flatMap(([, e]) => e.map(([e, t, n]) => [e, {
 	label: t,
 	path: n
-}]))), ae = "/static/mdi/";
-async function oe(e) {
+}]))), oe = "/static/mdi/";
+async function se(e) {
 	let t = await fetch(e, { credentials: "same-origin" });
 	if (!t.ok) throw Error(`Icon data unavailable (${t.status})`);
 	return t.json();
 }
-function se(e, t) {
+function ce(e, t) {
 	let n;
 	for (let r of e?.parts || []) {
 		if (r.start !== void 0 && t < r.start) break;
@@ -869,13 +880,13 @@ function se(e, t) {
 	}
 	return n;
 }
-function ce({ base: e = ae, load: t = oe } = {}) {
+function le({ base: e = oe, load: t = se } = {}) {
 	let n, r, i = /* @__PURE__ */ new Map(), a = () => (n ||= t(e + "iconMetadata.json").catch((e) => {
 		throw n = void 0, e;
 	}), n);
 	return {
 		async path(n) {
-			let r = String(n).replace(/^mdi:/, ""), o = se(await a(), r);
+			let r = String(n).replace(/^mdi:/, ""), o = ce(await a(), r);
 			if (!o || !/^[A-Za-z0-9_-]+$/.test(o)) return;
 			i.has(o) || i.set(o, t(e + o + ".json").catch((e) => {
 				throw i.delete(o), e;
@@ -890,40 +901,40 @@ function ce({ base: e = ae, load: t = oe } = {}) {
 		}
 	};
 }
-var le = ce(), ue = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$/, de = /^-?[\d.]+(?:[\s,]+-?[\d.]+){3}$/, fe = "0 0 24 24";
-function pe({ path: e, secondaryPath: t, viewBox: n } = {}) {
-	if (typeof e == "string" && ue.test(e)) return {
-		viewBox: typeof n == "string" && de.test(n.trim()) ? n.trim() : fe,
-		html: `${typeof t == "string" && ue.test(t) ? `<path d="${t}" opacity="0.5"/>` : ""}<path d="${e}"/>`
+var ue = le(), de = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$/, fe = /^-?[\d.]+(?:[\s,]+-?[\d.]+){3}$/, pe = "0 0 24 24";
+function me({ path: e, secondaryPath: t, viewBox: n } = {}) {
+	if (typeof e == "string" && de.test(e)) return {
+		viewBox: typeof n == "string" && fe.test(n.trim()) ? n.trim() : pe,
+		html: `${typeof t == "string" && de.test(t) ? `<path d="${t}" opacity="0.5"/>` : ""}<path d="${e}"/>`
 	};
 }
 // dashboard/standalone-icons.mjs
-function me({ customIcons: e = () => globalThis.window?.customIcons || {}, loadModules: t = async () => {}, mdiPath: n = (e) => le.path(e) } = {}) {
+function he({ customIcons: e = () => globalThis.window?.customIcons || {}, loadModules: t = async () => {}, mdiPath: n = (e) => ue.path(e) } = {}) {
 	let r = /* @__PURE__ */ new Map(), i, a = async (r) => {
 		let a = r.indexOf(":"), o = r.slice(0, a);
 		if (o === "mdi") {
-			let e = G.get(r);
+			let e = ae.get(r);
 			if (e) return {
-				viewBox: fe,
+				viewBox: pe,
 				html: `<path d="${e.path}"/>`
 			};
 			let t = await n(r);
-			return t ? pe({ path: t }) : void 0;
+			return t ? me({ path: t }) : void 0;
 		}
 		e()[o] || (i ||= Promise.resolve(t()).catch(() => {}), await i);
 		let s = e()[o];
-		if (typeof s?.getIcon == "function") return pe(await s.getIcon(r.slice(a + 1)));
+		if (typeof s?.getIcon == "function") return me(await s.getIcon(r.slice(a + 1)));
 	};
 	return { resolve(e) {
 		return typeof e != "string" || !e.includes(":") ? Promise.resolve(void 0) : (r.has(e) || r.set(e, a(e).catch(() => void 0)), r.get(e));
 	} };
 }
-function he(e) {
+function ge(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e?.entities || []) n.ei && typeof n.ic == "string" && t.set(n.ei, n.ic);
 	return (e) => t.get(e);
 }
-function ge({ resolver: e, registryIcon: t = () => void 0, iconFor: n }) {
+function _e({ resolver: e, registryIcon: t = () => void 0, iconFor: n }) {
 	if (customElements.get("ha-state-icon")) return;
 	class r extends HTMLElement {
 		constructor() {
@@ -969,7 +980,7 @@ function ge({ resolver: e, registryIcon: t = () => void 0, iconFor: n }) {
 	customElements.define("ha-state-icon", r);
 }
 // dashboard/more-info-icons.mjs
-var _e = {
+var ve = {
 	cog: "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z",
 	dots: "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z",
 	devices: "M3 6H21V4H3C1.9 4 1 4.9 1 6V18C1 19.1 1.9 20 3 20H7V18H3V6M13 12H9V13.78C8.39 14.33 8 15.11 8 16C8 16.89 8.39 17.67 9 18.22V20H13V18.22C13.61 17.67 14 16.88 14 16S13.61 14.33 13 13.78V12M11 17.5C10.17 17.5 9.5 16.83 9.5 16S10.17 14.5 11 14.5 12.5 15.17 12.5 16 11.83 17.5 11 17.5M22 8H16C15.5 8 15 8.5 15 9V19C15 19.5 15.5 20 16 20H22C22.5 20 23 19.5 23 19V9C23 8.5 22.5 8 22 8M21 18H17V10H21V18Z",
@@ -1043,13 +1054,13 @@ var _e = {
 	battery: "M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z",
 	batterycharging: "M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.66C6,21.4 6.6,22 7.33,22H16.66C17.4,22 18,21.4 18,20.67V5.33C18,4.6 17.4,4 16.67,4M11,20V14.5H9L13,7V12.5H15",
 	map: "M20.5,3L20.34,3.03L15,5.1L9,3L3.36,4.9C3.15,4.97 3,5.15 3,5.38V20.5A0.5,0.5 0 0,0 3.5,21L3.66,20.97L9,18.9L15,21L20.64,19.1C20.85,19.03 21,18.85 21,18.62V3.5A0.5,0.5 0 0,0 20.5,3M10,5.47L14,6.87V18.53L10,17.13V5.47M5,6.46L8,5.45V17.15L5,18.31V6.46M19,17.54L16,18.55V6.86L19,5.7V17.54Z"
-}, ve = ".sheet-grab{display:none}@media (max-width:600px){.sheet-grab{display:block;flex-shrink:0;width:36px;height:4px;margin:8px auto 0;border-radius:2px;background:currentColor;opacity:.3}}dialog.sheet-dragging{transition:none!important}dialog.sheet-settling{transition:transform .22s cubic-bezier(.2,.8,.2,1)}", ye = "input, select, textarea, [role=slider]";
-function be(e) {
+}, ye = ".sheet-grab{display:none}@media (max-width:600px){.sheet-grab{display:block;flex-shrink:0;width:36px;height:4px;margin:8px auto 0;border-radius:2px;background:currentColor;opacity:.3}}dialog.sheet-dragging{transition:none!important}dialog.sheet-settling{transition:transform .22s cubic-bezier(.2,.8,.2,1)}", be = "input, select, textarea, [role=slider]";
+function xe(e) {
 	let t = e.createElement("div");
 	return t.className = "sheet-grab", t.setAttribute("aria-hidden", "true"), t;
 }
-function xe(e, { close: t = () => e.close(), top: n = ".sheet-grab", ownDrag: r = "" } = {}) {
-	let i = e.ownerDocument.defaultView, a = () => i?.matchMedia?.("(max-width:600px)").matches, o = r ? `${ye}, ${r}` : ye, s = (t) => {
+function Se(e, { close: t = () => e.close(), top: n = ".sheet-grab", ownDrag: r = "" } = {}) {
+	let i = e.ownerDocument.defaultView, a = () => i?.matchMedia?.("(max-width:600px)").matches, o = r ? `${be}, ${r}` : be, s = (t) => {
 		for (let n = t; n && n !== e; n = n.parentElement) if (n.scrollTop > 0) return !0;
 		return !1;
 	}, c = null, l = (t) => e.style.setProperty("transform", t ? `translateY(${t}px)` : "");
@@ -1088,23 +1099,23 @@ function xe(e, { close: t = () => e.close(), top: n = ".sheet-grab", ownDrag: r 
 	e.addEventListener("touchend", u), e.addEventListener("touchcancel", u);
 }
 // shared/light.mjs
-var Se = [
+var Ce = [
 	"hs",
 	"xy",
 	"rgb",
 	"rgbw",
 	"rgbww"
 ];
-function Ce(e) {
+function we(e) {
 	let t = e?.attributes || {}, n = t.supported_color_modes || [], r = e?.entity_id?.startsWith("light."), i = Number.isFinite(t.min_color_temp_kelvin) ? t.min_color_temp_kelvin : 2e3, a = Number.isFinite(t.max_color_temp_kelvin) ? t.max_color_temp_kelvin : 6535;
 	return {
 		brightness: !!r && n.some((e) => [
 			"brightness",
 			"color_temp",
 			"white",
-			...Se
+			...Ce
 		].includes(e)),
-		color: !!r && n.some((e) => Se.includes(e)),
+		color: !!r && n.some((e) => Ce.includes(e)),
 		temperature: !!r && n.includes("color_temp") && i > 0 && a >= i,
 		minKelvin: i,
 		maxKelvin: a,
@@ -1112,7 +1123,7 @@ function Ce(e) {
 		transition: !!r && !!(t.supported_features & 32)
 	};
 }
-function we(e) {
+function Te(e) {
 	let t = Math.max(1e3, Math.min(4e4, e)) / 100;
 	return [
 		t <= 66 ? 255 : 329.698727446 * (t - 60) ** -.1332047592,
@@ -1121,11 +1132,11 @@ function we(e) {
 	].map((e) => Math.round(Math.max(0, Math.min(255, e))));
 }
 // dashboard/more-info-model.mjs
-function Te([e, t, n]) {
+function Ee([e, t, n]) {
 	let r = Math.max(e, t, n), i = r - Math.min(e, t, n), a = 0;
 	return i && (a = r === e ? (t - n) / i % 6 : r === t ? (n - e) / i + 2 : (e - t) / i + 4, a *= 60, a < 0 && (a += 360)), [Math.round(a), Math.round(r ? i / r * 100 : 0)];
 }
-function Ee([e, t], n = 1) {
+function De([e, t], n = 1) {
 	let r = t / 100 * n, i = r * (1 - Math.abs(e / 60 % 2 - 1)), a = n - r, [o, s, c] = e < 60 ? [
 		r,
 		i,
@@ -1157,7 +1168,7 @@ function Ee([e, t], n = 1) {
 		c
 	].map((e) => Math.round((e + a) * 255));
 }
-function De(e, t = Date.now()) {
+function Oe(e, t = Date.now()) {
 	let n = Date.parse(e);
 	if (!Number.isFinite(n)) return "";
 	let r = Math.round((n - t) / 1e3);
@@ -1181,7 +1192,7 @@ function K(e, t = Date.now()) {
 	]) if (Math.abs(r) >= t) return i.format(Math.round(r / t), e);
 	return Math.abs(r) < 2 ? "just now" : i.format(r, "second");
 }
-function Oe(e, t) {
+function ke(e, t) {
 	let n = ["garage", "gate"].includes(e) ? "garage" : e === "door" ? "door" : [
 		"blind",
 		"shade",
@@ -1189,7 +1200,7 @@ function Oe(e, t) {
 	].includes(e) ? "blinds" : "shutter";
 	return n === "door" ? t ? "doorOpen" : "doorClosed" : t ? `${n}Open` : n === "blinds" ? "blindsClosed" : n;
 }
-var ke = /* @__PURE__ */ new Set([
+var Ae = /* @__PURE__ */ new Set([
 	"friendly_name",
 	"icon",
 	"entity_picture",
@@ -1208,13 +1219,13 @@ var ke = /* @__PURE__ */ new Set([
 	"access_token",
 	"frontend_stream_type"
 ]);
-function Ae(e = {}) {
-	return Object.entries(e).filter(([e, t]) => !ke.has(e) && t !== null && t !== "").slice(0, 14).map(([e, t]) => {
+function je(e = {}) {
+	return Object.entries(e).filter(([e, t]) => !Ae.has(e) && t !== null && t !== "").slice(0, 14).map(([e, t]) => {
 		let n = e.replace(/_/g, " ").replace(/^./, (e) => e.toUpperCase()), r = Array.isArray(t) && t.every((e) => typeof e != "object") ? t.join(", ") : typeof t == "object" ? JSON.stringify(t) : String(t);
 		return [n, r.length > 120 ? r.slice(0, 117) + "…" : r];
 	});
 }
-var je = [
+var Me = [
 	{
 		state: "armed_home",
 		service: "alarm_arm_home",
@@ -1258,32 +1269,32 @@ var je = [
 		feature: 0
 	}
 ];
-function Me(e, t) {
+function Ne(e, t) {
 	return e?.codeFormat ? t === "alarm_disarm" || e.codeArmRequired : !1;
 }
-function Ne(e) {
+function Pe(e) {
 	let t = e?.state, n = e?.attributes || {};
-	if (je.some((e) => e.state === t)) return t;
+	if (Me.some((e) => e.state === t)) return t;
 	let r = n.next_state || n.arm_mode;
-	return je.some((e) => e.state === r) ? r : void 0;
+	return Me.some((e) => e.state === r) ? r : void 0;
 }
-var q = (e) => Number.isFinite(e) ? e : void 0, Pe = /* @__PURE__ */ new Set(["unavailable", "unknown"]);
-function Fe(e) {
+var q = (e) => Number.isFinite(e) ? e : void 0, Fe = /* @__PURE__ */ new Set(["unavailable", "unknown"]);
+function Ie(e) {
 	let t = e?.entity_id || "", n = t.split(".")[0], r = e?.attributes || {}, i = {
 		id: t,
 		domain: n,
 		name: r.friendly_name || t,
 		state: e?.state,
-		unavailable: !e || Pe.has(e.state),
-		changed: De(e?.last_changed),
+		unavailable: !e || Fe.has(e.state),
+		changed: Oe(e?.last_changed),
 		since: K(e?.last_changed),
 		deviceClass: r.device_class,
-		attributes: Ae(r),
+		attributes: je(r),
 		controls: []
 	};
 	if (i.unavailable) return i;
 	if (n === "light") {
-		let t = Ce(e);
+		let t = we(e);
 		i.controls.push({
 			kind: "toggle",
 			on: e.state === "on"
@@ -1309,7 +1320,7 @@ function Fe(e) {
 			kind: "color",
 			key: "hs_color",
 			label: "Colour",
-			value: Array.isArray(r.hs_color) ? [r.hs_color[0], r.hs_color[1]] : Te(Array.isArray(r.rgb_color) ? r.rgb_color : we(q(r.color_temp_kelvin) ?? 3e3))
+			value: Array.isArray(r.hs_color) ? [r.hs_color[0], r.hs_color[1]] : Ee(Array.isArray(r.rgb_color) ? r.rgb_color : Te(q(r.color_temp_kelvin) ?? 3e3))
 		}), t.effects.length && i.controls.push({
 			kind: "select",
 			key: "effect",
@@ -1362,15 +1373,15 @@ function Fe(e) {
 			label: "Unlock"
 		}]
 	});
-	else if (n === "vacuum") i.controls.push(Ie(e));
+	else if (n === "vacuum") i.controls.push(Le(e));
 	else if (n === "alarm_control_panel") {
 		let t = Number.isFinite(r.supported_features) ? r.supported_features : 3;
 		i.controls.push({
 			kind: "alarm",
-			modes: je.filter((e) => !e.feature || t & e.feature),
+			modes: Me.filter((e) => !e.feature || t & e.feature),
 			codeFormat: r.code_format === "number" || r.code_format === "text" ? r.code_format : null,
 			codeArmRequired: r.code_arm_required !== !1,
-			mode: Ne(e)
+			mode: Pe(e)
 		});
 	} else if (n === "camera") i.controls.push({
 		kind: "camera",
@@ -1476,7 +1487,7 @@ var J = {
 	START: 8192,
 	CLEAN_AREA: 16384
 };
-function Ie(e) {
+function Le(e) {
 	let t = e?.attributes || {}, n = e?.state, r = Number.isFinite(t.supported_features) ? t.supported_features : 0, i = (e) => (r & e) !== 0, a = n === "unavailable", o = n === "cleaning" || n === "on", s = !i(J.STATE) && !i(J.START), c = [];
 	if (i(J.START) || i(J.PAUSE)) {
 		let e = !s && o && i(J.PAUSE);
@@ -1532,7 +1543,7 @@ function Ie(e) {
 		battery: Number.isFinite(t.battery_level) ? t.battery_level : void 0
 	};
 }
-function Le(e, t, n) {
+function Re(e, t, n) {
 	let { domain: r, id: i } = e;
 	if (t.kind === "toggle") return [
 		r === "light" || r === "switch" ? r : "homeassistant",
@@ -1623,27 +1634,27 @@ function Le(e, t, n) {
 	];
 	throw Error("Unknown control");
 }
-function Re(e, t) {
+function ze(e, t) {
 	let n = encodeURIComponent(e), r = t ? `?token=${encodeURIComponent(t)}` : "";
 	return {
 		still: `/api/camera_proxy/${n}${r}`,
 		mjpeg: `/api/camera_proxy_stream/${n}${r}`
 	};
 }
-var ze = (e) => typeof e == "string" && e ? e[0].toUpperCase() + e.slice(1).replace(/_/g, " ") : e, Be = {
+var Be = (e) => typeof e == "string" && e ? e[0].toUpperCase() + e.slice(1).replace(/_/g, " ") : e, Ve = {
 	ms: .001,
 	s: 1,
 	min: 60,
 	h: 3600,
 	d: 86400
 };
-function Ve(e, t) {
-	let n = Number(e) * (Be[t] ?? NaN);
+function He(e, t) {
+	let n = Number(e) * (Ve[t] ?? NaN);
 	if (!Number.isFinite(n)) return;
 	let r = Math.round(Math.abs(n)), i = Math.floor(r / 3600), a = Math.floor(r % 3600 / 60), o = r % 60, s = i ? `${i}h ${a}m` : a ? `${a}m ${o}s` : `${o}s`;
 	return n < 0 ? `-${s}` : s;
 }
-var He = {
+var Ue = {
 	battery_charging: ["Charging", "Not charging"],
 	connectivity: ["Connected", "Disconnected"],
 	door: ["Open", "Closed"],
@@ -1651,7 +1662,7 @@ var He = {
 	plug: ["Plugged in", "Unplugged"],
 	problem: ["Problem", "OK"],
 	running: ["Running", "Not running"]
-}, Ue = (e) => {
+}, We = (e) => {
 	let t = Number(e);
 	return Number.isFinite(t) && String(e).includes(".") ? String(Math.round(t * 100) / 100) : String(e);
 };
@@ -1701,17 +1712,17 @@ function Y(e, { prefix: t = "", now: n = Date.now() } = {}) {
 		kind: "time",
 		value: o.slice(0, 5)
 	};
-	let u = ze(o);
+	let u = Be(o);
 	if (i === "binary_sensor") {
-		let e = He[a.device_class];
+		let e = Ue[a.device_class];
 		u = e ? e[o === "on" ? 0 : 1] : o === "on" ? "On" : "Off";
-	} else u = (a.device_class === "timestamp" || i === "image") && Date.parse(o) ? K(o, n) || u : a.device_class === "duration" ? Ve(o, a.unit_of_measurement) ?? u : a.unit_of_measurement ? `${Ue(o)}${a.unit_of_measurement === "%" ? "" : " "}${a.unit_of_measurement}` : ze(Ue(o));
+	} else u = (a.device_class === "timestamp" || i === "image") && Date.parse(o) ? K(o, n) || u : a.device_class === "duration" ? He(o, a.unit_of_measurement) ?? u : a.unit_of_measurement ? `${We(o)}${a.unit_of_measurement === "%" ? "" : " "}${a.unit_of_measurement}` : Be(We(o));
 	return {
 		...l,
 		value: u
 	};
 }
-function We(e, t) {
+function Ge(e, t) {
 	let n = { entity_id: e.id };
 	if (e.kind === "toggle") return [
 		e.domain,
@@ -1793,12 +1804,12 @@ Object.values({
 		capability: "locate"
 	}
 }).map((e) => e.capability);
-var Ge = /^(switch|input_boolean|binary_sensor|fan)\./;
-function Ke(e = [], t = {}, n = () => null, r = []) {
-	return e.filter((e) => !r.includes(e) && Ge.test(e) && !n(e) && t?.[e]?.state === "on");
+var Ke = /^(switch|input_boolean|binary_sensor|fan)\./;
+function qe(e = [], t = {}, n = () => null, r = []) {
+	return e.filter((e) => !r.includes(e) && Ke.test(e) && !n(e) && t?.[e]?.state === "on");
 }
 // shared/custom-entities.mjs
-var qe = {
+var Je = {
 	temperature: "mdi:thermometer",
 	humidity: "mdi:water-percent",
 	timestamp: "mdi:clock-outline",
@@ -1816,7 +1827,7 @@ var qe = {
 	occupancy: "mdi:home-account",
 	moisture: "mdi:water",
 	smoke: "mdi:smoke-detector"
-}, Je = {
+}, Ye = {
 	sensor: "mdi:eye",
 	binary_sensor: "mdi:checkbox-blank-circle-outline",
 	switch: "mdi:toggle-switch-variant",
@@ -1848,11 +1859,11 @@ var qe = {
 	siren: "mdi:bullhorn",
 	update: "mdi:package-up"
 };
-function Ye(e, t) {
+function Xe(e, t) {
 	let n = String(e || "").split(".")[0];
-	return qe[t?.attributes?.device_class] || Je[n] || "mdi:information-outline";
+	return Je[t?.attributes?.device_class] || Ye[n] || "mdi:information-outline";
 }
-function Xe(e) {
+function Ze(e) {
 	let t = e?.entity_id || "";
 	return {
 		battery_charging: "mdi:battery-charging",
@@ -1864,16 +1875,16 @@ function Xe(e) {
 	}[e?.attributes?.device_class] || {
 		time: "mdi:clock-outline",
 		input_datetime: "mdi:clock-outline"
-	}[t.split(".")[0]] || Ye(t, e);
+	}[t.split(".")[0]] || Xe(t, e);
 }
 // dashboard/vacuum-art.mjs
-var Ze = "<svg viewBox=\"0 0 240 240\" xmlns=\"http://www.w3.org/2000/svg\" class=\"vacuum-svg\" ><circle cx=\"120\" cy=\"120\" r=\"110\" class=\"glow\" fill=\"var(--vacuum-color)\" opacity=\"0.06\" /><g class=\"vacuum-body-rotate\"><g class=\"vacuum-body\"><g class=\"brush brush-right\"><g class=\"brush-spokes\"><line x1=\"174\" y1=\"76\" x2=\"174\" y2=\"64\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"174\" y2=\"88\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"162\" y2=\"76\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"186\" y2=\"76\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /></g><circle cx=\"174\" cy=\"76\" r=\"2\" fill=\"var(--vacuum-color)\" opacity=\"0.5\" /></g><circle cx=\"120\" cy=\"120\" r=\"72\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" /><circle cx=\"120\" cy=\"120\" r=\"66\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"0.8\" opacity=\"0.2\" /><path d=\"M 60 94 A 68 68 0 0 1 180 94\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"3\" stroke-linecap=\"round\" class=\"bumper\" /><g class=\"nav-lines\" opacity=\"0.15\"><line x1=\"120\" y1=\"56\" x2=\"120\" y2=\"74\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /><line x1=\"88\" y1=\"63\" x2=\"96\" y2=\"78\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /><line x1=\"152\" y1=\"63\" x2=\"144\" y2=\"78\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /></g><circle cx=\"120\" cy=\"108\" r=\"14\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" class=\"lidar-housing\" /><circle cx=\"120\" cy=\"108\" r=\"9\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"0.8\" opacity=\"0.25\" /><circle cx=\"120\" cy=\"140\" r=\"8\" fill=\"var(--vacuum-color)\" opacity=\"0.08\" class=\"power-ring\" /><circle cx=\"120\" cy=\"140\" r=\"4\" fill=\"var(--vacuum-color)\" opacity=\"0.25\" class=\"power-dot\" /></g></g><g class=\"particles\"><circle class=\"particle p1\" cx=\"120\" cy=\"120\" r=\"2\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p2\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p3\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p4\" cx=\"120\" cy=\"120\" r=\"2\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p5\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p6\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p7\" cx=\"120\" cy=\"120\" r=\"1\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p8\" cx=\"120\" cy=\"120\" r=\"1\" fill=\"var(--vacuum-color)\" /></g><g class=\"dock-indicator\"><rect x=\"76\" y=\"188\" width=\"88\" height=\"28\" rx=\"8\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" /></g><g class=\"return-path\"><polygon points=\"120,220 110,206 130,206\" fill=\"var(--vacuum-color)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" stroke-linejoin=\"round\" opacity=\"0.55\" /></g></svg>", Qe = ".mi-vac-status{display: flex; align-items: center; justify-content: center;}.mi-vac-status .container{width: 200px; height: 200px; position: relative;}.mi-vac-status .vacuum-svg{width: 100%; height: 100%;}.mi-vac-status .particles,.mi-vac-status .dock-indicator,.mi-vac-status .return-path{opacity: 0; transition: opacity 400ms ease;}.mi-vac-status .cleaning .vacuum-body{animation: mi-vac-vacuum-wander 12s ease-in-out infinite; transform-origin: 120px 120px;}.mi-vac-status .cleaning .brush-right .brush-spokes{animation: mi-vac-brush-spin 0.6s linear infinite; transform-origin: 174px 76px;}.mi-vac-status .cleaning .particles{opacity: 1;}.mi-vac-status .cleaning .particle{animation: mi-vac-particle-suck 2.4s ease-in infinite; transform-origin: 120px 120px;}.mi-vac-status .cleaning .p1{animation-delay: 0s;}.mi-vac-status .cleaning .p2{animation-delay: -0.3s;}.mi-vac-status .cleaning .p3{animation-delay: -0.6s;}.mi-vac-status .cleaning .p4{animation-delay: -0.9s;}.mi-vac-status .cleaning .p5{animation-delay: -1.2s;}.mi-vac-status .cleaning .p6{animation-delay: -1.5s;}.mi-vac-status .cleaning .p7{animation-delay: -1.8s;}.mi-vac-status .cleaning .p8{animation-delay: -2.1s;}.mi-vac-status .cleaning .p1{--particle-x: -90px; --particle-y: -25px;}.mi-vac-status .cleaning .p2{--particle-x: 90px; --particle-y: 20px;}.mi-vac-status .cleaning .p3{--particle-x: -85px; --particle-y: 40px;}.mi-vac-status .cleaning .p4{--particle-x: 85px; --particle-y: -35px;}.mi-vac-status .cleaning .p5{--particle-x: -65px; --particle-y: 70px;}.mi-vac-status .cleaning .p6{--particle-x: 70px; --particle-y: -65px;}.mi-vac-status .cleaning .p7{--particle-x: -75px; --particle-y: -55px;}.mi-vac-status .cleaning .p8{--particle-x: 80px; --particle-y: 55px;}.mi-vac-status .cleaning .nav-lines{animation: mi-vac-nav-pulse 2s ease-in-out infinite;}.mi-vac-status .vacuum-body-rotate{transform-origin: 120px 120px; transform: rotate(0deg); transition: transform 600ms ease-in-out;}.mi-vac-status .returning .vacuum-body-rotate{transform: rotate(180deg);}.mi-vac-status .returning .vacuum-body{animation: mi-vac-returning-drift 3s ease-in-out infinite;}.mi-vac-status .returning .return-path{opacity: 1; animation: mi-vac-return-arrow 1.6s ease-in-out infinite; transform-origin: 120px 210px;}.mi-vac-status .returning .brush-right{opacity: 0.4;}.mi-vac-status .docked .dock-indicator{opacity: 1;}.mi-vac-status .docked .vacuum-body{opacity: 0.75;}.mi-vac-status .docked .glow{animation: mi-vac-docked-glow 4s ease-in-out infinite;}.mi-vac-status .docked .power-ring{animation: mi-vac-charge-pulse 2.5s ease-in-out infinite;}.mi-vac-status .docked .brush-right{opacity: 0.5;}.mi-vac-status .error .glow{animation: mi-vac-error-glow 1.8s ease-in-out infinite;}.mi-vac-status .idle .vacuum-body{opacity: 0.65;}.mi-vac-status .idle .brush-right{opacity: 0.4;}@keyframes mi-vac-vacuum-wander { 0% { transform: rotate(0deg) translate(0, 0); } 15% { transform: rotate(0deg) translate(0, -30px); } 25% { transform: rotate(0deg) translate(0, 0); } 32% { transform: rotate(-18deg) translate(0, 0); } 47% { transform: rotate(-18deg) translate(0, -28px); } 57% { transform: rotate(-18deg) translate(0, 0); } 63% { transform: rotate(12deg) translate(0, 0); } 78% { transform: rotate(12deg) translate(0, -25px); } 88% { transform: rotate(12deg) translate(0, 0); } 95% { transform: rotate(0deg) translate(0, 0); } 100% { transform: rotate(0deg) translate(0, 0); } }@keyframes mi-vac-brush-spin { to { transform: rotate(360deg); } }@keyframes mi-vac-particle-suck { 0% { opacity: 0; transform: translate(var(--particle-x), var(--particle-y)) scale(1.2); } 25% { opacity: 0.8; } 80% { opacity: 0; transform: translate( calc(var(--particle-x) * 0.82), calc(var(--particle-y) * 0.82) ) scale(0.6); } 100% { opacity: 0; transform: translate( calc(var(--particle-x) * 0.82), calc(var(--particle-y) * 0.82) ) scale(0.6); } }@keyframes mi-vac-nav-pulse { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.35; } }@keyframes mi-vac-returning-drift { 0%, 100% { transform: translateY(-6px); } 50% { transform: translateY(4px); } }@keyframes mi-vac-return-arrow { 0%, 100% { transform: translateY(-6px); opacity: 0.3; } 50% { transform: translateY(4px); opacity: 0.85; } }@keyframes mi-vac-docked-glow { 0%, 100% { opacity: 0.06; } 50% { opacity: 0.14; } }@keyframes mi-vac-charge-pulse { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.25; } }@keyframes mi-vac-error-glow { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.35; } }";
-function $e(e) {
+var Qe = "<svg viewBox=\"0 0 240 240\" xmlns=\"http://www.w3.org/2000/svg\" class=\"vacuum-svg\" ><circle cx=\"120\" cy=\"120\" r=\"110\" class=\"glow\" fill=\"var(--vacuum-color)\" opacity=\"0.06\" /><g class=\"vacuum-body-rotate\"><g class=\"vacuum-body\"><g class=\"brush brush-right\"><g class=\"brush-spokes\"><line x1=\"174\" y1=\"76\" x2=\"174\" y2=\"64\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"174\" y2=\"88\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"162\" y2=\"76\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /><line x1=\"174\" y1=\"76\" x2=\"186\" y2=\"76\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.5\" /></g><circle cx=\"174\" cy=\"76\" r=\"2\" fill=\"var(--vacuum-color)\" opacity=\"0.5\" /></g><circle cx=\"120\" cy=\"120\" r=\"72\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" /><circle cx=\"120\" cy=\"120\" r=\"66\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"0.8\" opacity=\"0.2\" /><path d=\"M 60 94 A 68 68 0 0 1 180 94\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"3\" stroke-linecap=\"round\" class=\"bumper\" /><g class=\"nav-lines\" opacity=\"0.15\"><line x1=\"120\" y1=\"56\" x2=\"120\" y2=\"74\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /><line x1=\"88\" y1=\"63\" x2=\"96\" y2=\"78\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /><line x1=\"152\" y1=\"63\" x2=\"144\" y2=\"78\" stroke=\"var(--vacuum-color)\" stroke-width=\"1.5\" /></g><circle cx=\"120\" cy=\"108\" r=\"14\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" class=\"lidar-housing\" /><circle cx=\"120\" cy=\"108\" r=\"9\" fill=\"none\" stroke=\"var(--vacuum-color)\" stroke-width=\"0.8\" opacity=\"0.25\" /><circle cx=\"120\" cy=\"140\" r=\"8\" fill=\"var(--vacuum-color)\" opacity=\"0.08\" class=\"power-ring\" /><circle cx=\"120\" cy=\"140\" r=\"4\" fill=\"var(--vacuum-color)\" opacity=\"0.25\" class=\"power-dot\" /></g></g><g class=\"particles\"><circle class=\"particle p1\" cx=\"120\" cy=\"120\" r=\"2\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p2\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p3\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p4\" cx=\"120\" cy=\"120\" r=\"2\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p5\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p6\" cx=\"120\" cy=\"120\" r=\"1.5\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p7\" cx=\"120\" cy=\"120\" r=\"1\" fill=\"var(--vacuum-color)\" /><circle class=\"particle p8\" cx=\"120\" cy=\"120\" r=\"1\" fill=\"var(--vacuum-color)\" /></g><g class=\"dock-indicator\"><rect x=\"76\" y=\"188\" width=\"88\" height=\"28\" rx=\"8\" fill=\"var(--mi-bg)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" /></g><g class=\"return-path\"><polygon points=\"120,220 110,206 130,206\" fill=\"var(--vacuum-color)\" stroke=\"var(--vacuum-color)\" stroke-width=\"2\" stroke-linejoin=\"round\" opacity=\"0.55\" /></g></svg>", $e = ".mi-vac-status{display: flex; align-items: center; justify-content: center;}.mi-vac-status .container{width: 200px; height: 200px; position: relative;}.mi-vac-status .vacuum-svg{width: 100%; height: 100%;}.mi-vac-status .particles,.mi-vac-status .dock-indicator,.mi-vac-status .return-path{opacity: 0; transition: opacity 400ms ease;}.mi-vac-status .cleaning .vacuum-body{animation: mi-vac-vacuum-wander 12s ease-in-out infinite; transform-origin: 120px 120px;}.mi-vac-status .cleaning .brush-right .brush-spokes{animation: mi-vac-brush-spin 0.6s linear infinite; transform-origin: 174px 76px;}.mi-vac-status .cleaning .particles{opacity: 1;}.mi-vac-status .cleaning .particle{animation: mi-vac-particle-suck 2.4s ease-in infinite; transform-origin: 120px 120px;}.mi-vac-status .cleaning .p1{animation-delay: 0s;}.mi-vac-status .cleaning .p2{animation-delay: -0.3s;}.mi-vac-status .cleaning .p3{animation-delay: -0.6s;}.mi-vac-status .cleaning .p4{animation-delay: -0.9s;}.mi-vac-status .cleaning .p5{animation-delay: -1.2s;}.mi-vac-status .cleaning .p6{animation-delay: -1.5s;}.mi-vac-status .cleaning .p7{animation-delay: -1.8s;}.mi-vac-status .cleaning .p8{animation-delay: -2.1s;}.mi-vac-status .cleaning .p1{--particle-x: -90px; --particle-y: -25px;}.mi-vac-status .cleaning .p2{--particle-x: 90px; --particle-y: 20px;}.mi-vac-status .cleaning .p3{--particle-x: -85px; --particle-y: 40px;}.mi-vac-status .cleaning .p4{--particle-x: 85px; --particle-y: -35px;}.mi-vac-status .cleaning .p5{--particle-x: -65px; --particle-y: 70px;}.mi-vac-status .cleaning .p6{--particle-x: 70px; --particle-y: -65px;}.mi-vac-status .cleaning .p7{--particle-x: -75px; --particle-y: -55px;}.mi-vac-status .cleaning .p8{--particle-x: 80px; --particle-y: 55px;}.mi-vac-status .cleaning .nav-lines{animation: mi-vac-nav-pulse 2s ease-in-out infinite;}.mi-vac-status .vacuum-body-rotate{transform-origin: 120px 120px; transform: rotate(0deg); transition: transform 600ms ease-in-out;}.mi-vac-status .returning .vacuum-body-rotate{transform: rotate(180deg);}.mi-vac-status .returning .vacuum-body{animation: mi-vac-returning-drift 3s ease-in-out infinite;}.mi-vac-status .returning .return-path{opacity: 1; animation: mi-vac-return-arrow 1.6s ease-in-out infinite; transform-origin: 120px 210px;}.mi-vac-status .returning .brush-right{opacity: 0.4;}.mi-vac-status .docked .dock-indicator{opacity: 1;}.mi-vac-status .docked .vacuum-body{opacity: 0.75;}.mi-vac-status .docked .glow{animation: mi-vac-docked-glow 4s ease-in-out infinite;}.mi-vac-status .docked .power-ring{animation: mi-vac-charge-pulse 2.5s ease-in-out infinite;}.mi-vac-status .docked .brush-right{opacity: 0.5;}.mi-vac-status .error .glow{animation: mi-vac-error-glow 1.8s ease-in-out infinite;}.mi-vac-status .idle .vacuum-body{opacity: 0.65;}.mi-vac-status .idle .brush-right{opacity: 0.4;}@keyframes mi-vac-vacuum-wander { 0% { transform: rotate(0deg) translate(0, 0); } 15% { transform: rotate(0deg) translate(0, -30px); } 25% { transform: rotate(0deg) translate(0, 0); } 32% { transform: rotate(-18deg) translate(0, 0); } 47% { transform: rotate(-18deg) translate(0, -28px); } 57% { transform: rotate(-18deg) translate(0, 0); } 63% { transform: rotate(12deg) translate(0, 0); } 78% { transform: rotate(12deg) translate(0, -25px); } 88% { transform: rotate(12deg) translate(0, 0); } 95% { transform: rotate(0deg) translate(0, 0); } 100% { transform: rotate(0deg) translate(0, 0); } }@keyframes mi-vac-brush-spin { to { transform: rotate(360deg); } }@keyframes mi-vac-particle-suck { 0% { opacity: 0; transform: translate(var(--particle-x), var(--particle-y)) scale(1.2); } 25% { opacity: 0.8; } 80% { opacity: 0; transform: translate( calc(var(--particle-x) * 0.82), calc(var(--particle-y) * 0.82) ) scale(0.6); } 100% { opacity: 0; transform: translate( calc(var(--particle-x) * 0.82), calc(var(--particle-y) * 0.82) ) scale(0.6); } }@keyframes mi-vac-nav-pulse { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.35; } }@keyframes mi-vac-returning-drift { 0%, 100% { transform: translateY(-6px); } 50% { transform: translateY(4px); } }@keyframes mi-vac-return-arrow { 0%, 100% { transform: translateY(-6px); opacity: 0.3; } 50% { transform: translateY(4px); opacity: 0.85; } }@keyframes mi-vac-docked-glow { 0%, 100% { opacity: 0.06; } 50% { opacity: 0.14; } }@keyframes mi-vac-charge-pulse { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.25; } }@keyframes mi-vac-error-glow { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.35; } }";
+function et(e) {
 	let t = e?.state;
 	return t === "unavailable" ? "idle" : t === "error" ? "error" : t === "cleaning" || t === "on" ? "cleaning" : t === "returning" || t === "paused" || t === "docked" ? t : "idle";
 }
 // dashboard/more-info.mjs
-var et = `
+var tt = `
 dialog.mi{--mi-bg:#1c1c1c;--mi-fg:#e1e1e1;--mi-muted:#9b9b9b;--mi-line:#ffffff1f;--mi-surface:#ffffff14;--mi-surface-2:#ffffff24;--mi-primary:#03a9f4;--mi-ink:#fff;--mi-accent:var(--mi-primary);--mi-accent-ink:#fff;
  box-sizing:border-box;width:min(520px,calc(100vw - 32px));max-height:min(92vh,880px);margin:auto;padding:0;overflow:hidden;border:0;border-radius:28px;background:var(--mi-bg);color:var(--mi-fg);font:400 14px/1.45 Roboto,system-ui,sans-serif;box-shadow:0 24px 64px #0009;animation:mi-in .22s cubic-bezier(.2,.8,.2,1)}
 @media (prefers-color-scheme:light){dialog.mi{--mi-bg:#fff;--mi-fg:#212121;--mi-muted:#727272;--mi-line:#0000001f;--mi-surface:#0000000d;--mi-surface-2:#0000001a;--mi-ink:#212121;box-shadow:0 24px 64px #0004}}
@@ -1885,7 +1896,7 @@ dialog.mi::backdrop{background:#000a}
 .mi-frame{display:flex;flex-direction:column;max-height:min(92vh,880px)}
 @media (max-width:600px){.mi-frame{max-height:94vh}}
 /* phones: a grab handle; the sheet follows a downward drag and is dismissed */
-${ve}
+${ye}
 .sheet-grab{color:var(--mi-muted)}
 @media (max-width:600px){.mi-head{padding-top:4px}}
 dialog.mi:focus{outline:none}
@@ -2144,15 +2155,15 @@ dialog.mi.mi-wide{width:min(1040px,calc(100vw - 32px))}
 .mi-vac-empty svg{width:48px;height:48px}
 .mi-vac-empty-title{margin:12px 0 4px;color:var(--mi-fg);font-size:18px;font-weight:500}
 .mi-vac-empty p{margin:0}
-${Qe}
-`, X = (e) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${_e[e]}"/></svg>`, tt = (e) => `rgb(${e.join(",")})`, nt = ([e, t, n]) => (.299 * e + .587 * t + .114 * n) / 255 > .62 ? "#1c1c1c" : "#fff", Z = (e) => e && e[0].toUpperCase() + e.slice(1).replace(/_/g, " "), rt = {
+${$e}
+`, X = (e) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ve[e]}"/></svg>`, nt = (e) => `rgb(${e.join(",")})`, rt = ([e, t, n]) => (.299 * e + .587 * t + .114 * n) / 255 > .62 ? "#1c1c1c" : "#fff", Z = (e) => e && e[0].toUpperCase() + e.slice(1).replace(/_/g, " "), it = {
 	disarmed: "#9e9e9e",
 	armed: "#43a047",
 	arming: "#ff9800",
 	pending: "#ff9800",
 	disarming: "#ff9800",
 	triggered: "#e5533d"
-}, it = (e) => rt[e] || (e?.startsWith("armed") ? rt.armed : rt.disarmed), at = {
+}, at = (e) => it[e] || (e?.startsWith("armed") ? it.armed : it.disarmed), ot = {
 	heat: "#ff8100",
 	cool: "#2b9af9",
 	heat_cool: "#ffab00",
@@ -2219,12 +2230,12 @@ function $(e, t) {
 		}
 	};
 }
-function ot(e, t, n, r, i) {
+function st(e, t, n, r, i) {
 	let a = Q(e, "button", "mi-round", `<span class="mi-disc">${X(t)}</span><span>${n}</span>`);
 	return a.type = "button", i !== void 0 && a.setAttribute("aria-pressed", String(i)), a.onclick = r, a;
 }
-var st = (e) => Xe(e);
-function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaView: i = null, extras: a = [], map: o = "" }) {
+var ct = (e) => Ze(e);
+function lt({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaView: i = null, extras: a = [], map: o = "" }) {
 	let s = e.ownerDocument, c = Q(s, "dialog", "mi");
 	c.setAttribute("aria-labelledby", "mi-title");
 	let l = Q(s, "div", "mi-frame"), u = Q(s, "div", "mi-head"), d = Q(s, "button", "mi-iconbtn", X("close"));
@@ -2270,7 +2281,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		}).catch(() => {});
 	}
 	let E = Q(s, "div", "mi-body"), D = Q(s, "style");
-	D.textContent = et, l.append(u, E), c.append(D, l), e.append(c);
+	D.textContent = tt, l.append(u, E), c.append(D, l), e.append(c);
 	let O = "", k, ee = [], A = () => {
 		for (let e of ee.splice(0)) e();
 	}, j = (e) => {
@@ -2278,7 +2289,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 	}, M = async (e, n, i) => {
 		try {
 			j("");
-			let [r, a, o] = Le(e, n, i);
+			let [r, a, o] = Re(e, n, i);
 			return await t().callService(r, a, o), !0;
 		} catch (e) {
 			return j(e?.message || "The command failed."), r(e), !1;
@@ -2299,7 +2310,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			format: r.format,
 			onCommit: (t) => M(e, r, t)
 		}), l.append(u.el)) : (u = Q(s, "button", "mi-tall", `${X("bulb")}<span></span>`), u.type = "button", u.setAttribute("role", "switch"), u.onclick = () => M(e, n, u.getAttribute("aria-checked") !== "true"), l.append(u));
-		let d = Q(s, "div", "mi-row"), f = ot(s, "power", "Power", () => {
+		let d = Q(s, "div", "mi-row"), f = st(s, "power", "Power", () => {
 			let t = f.getAttribute("aria-pressed") === "true";
 			M(e, n, !t);
 		}, !1);
@@ -2310,7 +2321,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 				p[t].hidden = !n, m[t].setAttribute("aria-pressed", String(n));
 			}
 		}, g = (e, t, n, r) => {
-			m[e] = ot(s, t, n, () => h(e), !1), p[e] = r, r.hidden = !0, d.append(m[e]);
+			m[e] = st(s, t, n, () => h(e), !1), p[e] = r, r.hidden = !0, d.append(m[e]);
 		}, _ = [];
 		if (i) {
 			let t = Q(s, "output"), n = Q(s, "div", "mi-field"), r = Q(s, "div", "mi-label", "<span>Colour temperature</span>");
@@ -2335,7 +2346,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			});
 		}
 		if (a) {
-			let t = Q(s, "output"), n = Q(s, "output"), r = a.value[0], i = a.value[1], o = () => `linear-gradient(90deg,#fff,${tt(Ee([r, 100]))})`, c = $(s, {
+			let t = Q(s, "output"), n = Q(s, "output"), r = a.value[0], i = a.value[1], o = () => `linear-gradient(90deg,#fff,${nt(De([r, 100]))})`, c = $(s, {
 				orient: "h",
 				label: "Hue",
 				min: 0,
@@ -2382,12 +2393,12 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			});
 		}
 		return l.append(d, ...Object.values(p)), t.append(l), (e, t) => {
-			let n = e.state === "on", i = t?.attributes || {}, a = Array.isArray(i.rgb_color) ? i.rgb_color : i.color_temp_kelvin ? we(i.color_temp_kelvin) : [
+			let n = e.state === "on", i = t?.attributes || {}, a = Array.isArray(i.rgb_color) ? i.rgb_color : i.color_temp_kelvin ? Te(i.color_temp_kelvin) : [
 				255,
 				193,
 				7
 			];
-			if (c.style.setProperty("--mi-accent", tt(a)), c.style.setProperty("--mi-accent-ink", n ? nt(a) : "var(--mi-fg)"), f.setAttribute("aria-pressed", String(n)), N(e, (e) => e.kind === "toggle"), r) {
+			if (c.style.setProperty("--mi-accent", nt(a)), c.style.setProperty("--mi-accent-ink", n ? rt(a) : "var(--mi-fg)"), f.setAttribute("aria-pressed", String(n)), N(e, (e) => e.kind === "toggle"), r) {
 				let t = N(e, (e) => e.key === "brightness");
 				u.set(n ? t?.value ?? 0 : 0), u.el.querySelector(".mi-big").textContent = n ? r.format(t?.value ?? 0) : "Off", u.caption(n ? "On" : "");
 			} else u.setAttribute("aria-checked", String(n)), u.querySelector("span").textContent = n ? "On" : "Off";
@@ -2474,7 +2485,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		return (e, t) => {
 			if (c.style.setProperty("--mi-accent", "#9c27b0"), u.firstChild.textContent = e.unavailable ? "Unavailable" : P() ?? Z(e.state), u.lastChild.textContent = e.since, f) {
 				let t = ["open", "opening"].includes(e.state), n = ["opening", "closing"].includes(e.state);
-				p !== null && (!n && t === p ? (p = null, clearTimeout(h)) : (n || (u.firstChild.textContent = p ? "Opening" : "Closing"), t = p, n = !0)), f.setAttribute("aria-checked", String(t)), g?.dragging || _(+!!t), f.dataset.moving = String(n), f.firstChild.innerHTML = X(Oe(e.deviceClass, t));
+				p !== null && (!n && t === p ? (p = null, clearTimeout(h)) : (n || (u.firstChild.textContent = p ? "Opening" : "Closing"), t = p, n = !0)), f.setAttribute("aria-checked", String(t)), g?.dragging || _(+!!t), f.dataset.moving = String(n), f.firstChild.innerHTML = X(ke(e.deviceClass, t));
 			}
 			let n = N(e, (e) => e.key === "position");
 			d && n && (d.set(n.value), d.caption(P() ?? Z(e.state)));
@@ -2493,7 +2504,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			c.style.setProperty("--mi-accent", r), i.dataset.locked = String(t), i.disabled = n, i.innerHTML = X(t ? "lock" : "unlock"), i.setAttribute("aria-label", t ? "Locked. Press to unlock" : "Unlocked. Press to lock"), a.textContent = P() ?? Z(e.state);
 		};
 	}
-	function ne(e, n) {
+	function L(e, n) {
 		let r = N(e, (e) => e.kind === "stepper"), i = e.controls.filter((e) => e.kind === "select"), a = Q(s, "div", "mi-center mi-climate"), o = () => t().config?.unit_system?.temperature || "°C", l = Q(s, "div", "mi-current");
 		a.append(l);
 		let u, d;
@@ -2600,18 +2611,18 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		return i.length && a.append(p, m), n.append(a), (e, t) => {
 			y = e;
 			let n = t?.attributes || {};
-			c.style.setProperty("--mi-accent", at[e.state] || "var(--mi-muted)"), l.hidden = !Number.isFinite(n.current_temperature), l.innerHTML = `<span>Current temperature</span><strong>${n.current_temperature} ${o()}</strong>`, d?.(e, t);
+			c.style.setProperty("--mi-accent", ot[e.state] || "var(--mi-muted)"), l.hidden = !Number.isFinite(n.current_temperature), l.innerHTML = `<span>Current temperature</span><strong>${n.current_temperature} ${o()}</strong>`, d?.(e, t);
 			for (let t of e.controls.filter((e) => e.kind === "select")) {
 				let e = _.get(t.key);
 				if (!e) continue;
 				e.querySelector(".mi-tile-value").textContent = Z(t.value) || "—";
-				let n = t.key === "hvac_mode" ? _e[t.value] ? t.value : "power" : f[t.key];
+				let n = t.key === "hvac_mode" ? ve[t.value] ? t.value : "power" : f[t.key];
 				e.querySelector(".mi-tile-icon").innerHTML = X(n);
 			}
 			b(e);
 		};
 	}
-	function L(e, t) {
+	function R(e, t) {
 		let n = N(e, (e) => e.kind === "toggle"), r = N(e, (e) => e.key === "percentage"), i = Q(s, "div", "mi-center"), a = Q(s, "button", "mi-tall", `${X("power")}<span></span>`);
 		a.type = "button", a.setAttribute("role", "switch"), a.onclick = () => M(e, n, a.getAttribute("aria-checked") !== "true"), i.append(a);
 		let o;
@@ -2636,18 +2647,18 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			o && n && o.set(n.value);
 		};
 	}
-	function R(e, n) {
+	function z(e, n) {
 		let i = N(e, (e) => e.kind === "alarm"), a = Q(s, "div", "mi-center"), o = Q(s, "div", "mi-statehead", "<strong></strong><span></span>"), l = Q(s, "div", "mi-modes");
 		l.setAttribute("role", "radiogroup"), l.setAttribute("aria-label", "Mode"), a.append(o, l), n.append(a), m.hidden = !0;
 		let u = null, d, f = async (n, r) => {
-			let [a, o, s] = Le(e, i, {
+			let [a, o, s] = Re(e, i, {
 				service: n,
 				code: r
 			});
 			await t().callService(a, o, s);
 		}, p = async (e) => {
 			if (e.state !== i.mode || u) {
-				if (Me(i, e.service)) v(e);
+				if (Ne(i, e.service)) v(e);
 				else {
 					u = e.state, _();
 					try {
@@ -2672,7 +2683,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 				"pending",
 				"disarming"
 			].includes(g)));
-			c.style.setProperty("--mi-accent", it(u && u !== g ? "arming" : g));
+			c.style.setProperty("--mi-accent", at(u && u !== g ? "arming" : g));
 		};
 		function v(e) {
 			let t = Q(s, "dialog", "mi mi-code");
@@ -2737,13 +2748,13 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 				e.stopPropagation(), e.target === t && t.close();
 			}), t.addEventListener("close", (e) => {
 				e.stopPropagation(), t.remove();
-			}), n.append(be(s), a, p), t.append(n), c.append(t), xe(t, { top: ".sheet-grab, .mi-head" }), t.showModal(), h.focus();
+			}), n.append(xe(s), a, p), t.append(n), c.append(t), Se(t, { top: ".sheet-grab, .mi-head" }), t.showModal(), h.focus();
 		}
 		return (e) => {
 			i = N(e, (e) => e.kind === "alarm") || i, g = e.state, u && i.mode === u && (u = null, clearTimeout(d)), o.firstChild.textContent = P() ?? Z(e.state), o.lastChild.textContent = e.since || "", _();
 		};
 	}
-	function z(e, n) {
+	function B(e, n) {
 		c.classList.add("mi-wide");
 		let r = N(e, (e) => e.kind === "camera"), i = Q(s, "div", "mi-camera"), a = Q(s, "img");
 		a.alt = e.name, a.decoding = "async";
@@ -2770,9 +2781,9 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 				v = 0, b("");
 			}, a.onerror = () => {
 				_ || (v++, b(v > 3 ? "The camera is not answering. Try Reconnect." : "Reconnecting to the camera…"), v <= 3 && (y = setTimeout(() => {
-					a.src = Re(e.id, g).mjpeg;
+					a.src = ze(e.id, g).mjpeg;
 				}, 1500 * v)));
-			}, a.src = Re(e.id, g).mjpeg;
+			}, a.src = ze(e.id, g).mjpeg;
 		}, C = r.stream && !!o.canPlayType?.("application/vnd.apple.mpegurl");
 		async function w(n = !1) {
 			if (x(), _ = !1, n && (v = 0), b("Connecting to the camera…"), C) try {
@@ -2782,7 +2793,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 					format: "hls"
 				});
 				if (_) return;
-				a.hidden = !0, o.poster = Re(e.id, g).still, o.hidden = !1, f.hidden = !1, d.dataset.still = "false", o.onplaying = () => {
+				a.hidden = !0, o.poster = ze(e.id, g).still, o.hidden = !1, f.hidden = !1, d.dataset.still = "false", o.onplaying = () => {
 					clearTimeout(y), b("");
 				}, o.onerror = () => !_ && S(), o.src = n, o.play?.().catch(() => {}), y = setTimeout(() => {
 					!_ && o.readyState < 2 && (o.removeAttribute("src"), S());
@@ -2797,7 +2808,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			g = N(e, (e) => e.kind === "camera")?.token || g;
 		};
 	}
-	function B(e, t) {
+	function V(e, t) {
 		let n = N(e, (e) => e.kind === "buttons"), r = Q(s, "div", "mi-center");
 		for (let t of n.buttons) {
 			let i = Q(s, "button", "mi-pill", t.label);
@@ -2805,14 +2816,14 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		}
 		return t.append(r), () => {};
 	}
-	function re(e, i) {
+	function ne(e, i) {
 		c.classList.add("mi-vacuum"), m.hidden = !0;
-		let l = Q(s, "div", "mi-center"), u = Q(s, "div", "mi-statehead mi-vac-head", "<strong></strong><span class=\"mi-vac-since\"></span><span class=\"mi-vac-battery\" hidden></span>"), d = Q(s, "div", "mi-vac-status", `<div class="container idle">${Ze}</div>`), f = Q(s, "div", "mi-vac-buttons"), p = /* @__PURE__ */ new Map();
+		let l = Q(s, "div", "mi-center"), u = Q(s, "div", "mi-statehead mi-vac-head", "<strong></strong><span class=\"mi-vac-since\"></span><span class=\"mi-vac-battery\" hidden></span>"), d = Q(s, "div", "mi-vac-status", `<div class="container idle">${Qe}</div>`), f = Q(s, "div", "mi-vac-buttons"), p = /* @__PURE__ */ new Map();
 		for (let t of N(e, (e) => e.kind === "vacuum").buttons) {
 			let e = Q(s, "button", "mi-vac-btn", X(t.icon));
 			e.type = "button", e.onclick = () => {
-				let e = N(H, (e) => e.kind === "vacuum"), n = e.buttons.find((e) => e.key === t.key);
-				n && !n.disabled && M(H, e, n.service);
+				let e = N(U, (e) => e.kind === "vacuum"), n = e.buttons.find((e) => e.key === t.key);
+				n && !n.disabled && M(U, e, n.service);
 			}, p.set(t.key, e), f.append(e);
 		}
 		let h = Q(s, "div", "mi-vac-chips"), g = N(e, (e) => e.kind === "vacuum"), _ = Q(s, "div", "mi-vac-menu");
@@ -2830,12 +2841,12 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			b = Q(s, "button", "mi-vac-chip", `<span class="mi-vac-chip-icon">${X("fan")}</span><span class="mi-vac-chip-text"><span class="mi-vac-chip-label">Fan speed</span><span class="mi-vac-chip-value"></span></span>`), b.type = "button", b.setAttribute("aria-haspopup", "listbox"), b.onclick = () => {
 				if (!_.hidden) return y();
 				if (_.hidden = !1, b.setAttribute("aria-expanded", String(!_.hidden)), _.hidden) return;
-				let e = N(H, (e) => e.kind === "vacuum");
+				let e = N(U, (e) => e.kind === "vacuum");
 				v.replaceChildren();
 				for (let t of e.fanSpeeds) {
 					let n = Q(s, "li"), r = Q(s, "button");
 					r.type = "button", r.setAttribute("role", "radio"), r.setAttribute("aria-checked", String(t === e.fanSpeed)), r.textContent = Z(t), r.onclick = () => {
-						y(), M(H, e, { fan_speed: t });
+						y(), M(U, e, { fan_speed: t });
 					}, n.append(r), v.append(n);
 				}
 			};
@@ -2844,18 +2855,18 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		}
 		if (o) {
 			let e = Q(s, "button", "mi-vac-chip", `<span class="mi-vac-chip-icon">${X("map")}</span><span class="mi-vac-chip-text"><span class="mi-vac-chip-label">Map</span><span class="mi-vac-chip-value">Show map</span></span><span class="mi-vac-chip-icon">${X("next")}</span>`);
-			e.type = "button", e.onclick = () => L(), h.append(e);
+			e.type = "button", e.onclick = () => R(), h.append(e);
 		}
 		if (g.cleanArea) {
 			let e = Q(s, "button", "mi-vac-chip", `<span class="mi-vac-chip-icon">${X("area")}</span><span class="mi-vac-chip-text"><span class="mi-vac-chip-label">Cleaning</span><span class="mi-vac-chip-value">By area</span></span><span class="mi-vac-chip-icon">${X("next")}</span>`);
-			e.type = "button", e.onclick = () => re(), h.append(e);
+			e.type = "button", e.onclick = () => ne(), h.append(e);
 		}
 		let x = Q(s, "div", "mi-vac-active");
 		x.hidden = !0, l.append(u, x, d, f), h.childElementCount && l.append(h), i.append(l);
 		let S = Q(s, "div", "mi-extras"), C = {}, w = /* @__PURE__ */ new Set(), T = /* @__PURE__ */ new Map(), E = (e) => t().entities?.[e]?.entity_category ?? C[e] ?? null, D = () => t().states?.[n]?.attributes?.friendly_name || "", O = async (e, n) => {
 			try {
 				j("");
-				let [r, i, a] = We(e, n);
+				let [r, i, a] = Ge(e, n);
 				await t().callService(r, i, a);
 			} catch (e) {
 				j(e?.message || "The command failed."), r(e);
@@ -2887,7 +2898,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			}
 		}
 		function ee() {
-			let e = t(), n = Ke(a, e.states, E, [o]), r = n.join("|");
+			let e = t(), n = qe(a, e.states, E, [o]), r = n.join("|");
 			if (x.dataset.ids !== r) {
 				x.dataset.ids = r, x.replaceChildren();
 				for (let e of n) {
@@ -2904,7 +2915,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			x.hidden = !n.length;
 			for (let t of x.children) {
 				let n = e.states?.[t.dataset.id], r = Y(n, { prefix: D() }), i = t.querySelector("ha-state-icon");
-				i.hass = e, i.dataset.defaultIcon = st(n, r), n && (i.stateObj = n), t.querySelector("span").textContent = r.name, t.title = `${r.name}: on`;
+				i.hass = e, i.dataset.defaultIcon = ct(n, r), n && (i.stateObj = n), t.querySelector("span").textContent = r.name, t.title = `${r.name}: on`;
 			}
 		}
 		function A() {
@@ -2912,7 +2923,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			let e = t();
 			for (let [n, r] of T) {
 				let i = e.states?.[n], a = Y(i, { prefix: D() }), { el: o } = r, c = o.querySelector("ha-state-icon"), l = o.querySelector(".mi-row-ctl");
-				c.hass = e, c.dataset.defaultIcon = st(i, a), i && (c.stateObj = i), o.querySelector(".mi-row-name").textContent = a.name, o.dataset.unavailable = String(a.unavailable);
+				c.hass = e, c.dataset.defaultIcon = ct(i, a), i && (c.stateObj = i), o.querySelector(".mi-row-name").textContent = a.name, o.dataset.unavailable = String(a.unavailable);
 				let u = a.unavailable ? "value" : a.kind;
 				if (r.kind !== u || u === "select" && r.options !== a.options.join("|")) {
 					if (r.kind = u, r.options = a.options?.join("|"), l.replaceChildren(), u === "toggle") {
@@ -2983,24 +2994,24 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			let e = t().states?.[o], n = e?.attributes?.entity_picture;
 			return n ? `${n}${n.includes("?") ? "&" : "?"}t=${encodeURIComponent(e.state)}` : "";
 		};
-		function ne() {
+		function L() {
 			if (F.hidden) return;
 			let e = te(), n = F.querySelector("img"), r = F.querySelector(".mi-vac-hint"), i = t().states?.[o];
 			r.textContent = i ? e ? `Updated ${K(i.state) || K(i.last_changed) || ""}` : "No map picture yet." : "The map entity was not found.", n.hidden = !e, e && e !== I && (I = e, n.src = e);
 		}
-		function L() {
-			l.hidden = !0, R.hidden = !0, F.hidden = !1, c.classList.add("mi-vac-in-areas"), F.innerHTML = `<div class="mi-vac-areas-head"><button type="button" class="mi-iconbtn" aria-label="Back">${X("back")}</button><h3>Map</h3></div><img class="mi-vac-map-img" alt="" hidden><p class="mi-vac-hint"></p>`, F.querySelector("img").alt = `${D() || "Vacuum"} map`, F.querySelector("button").onclick = () => {
+		function R() {
+			l.hidden = !0, z.hidden = !0, F.hidden = !1, c.classList.add("mi-vac-in-areas"), F.innerHTML = `<div class="mi-vac-areas-head"><button type="button" class="mi-iconbtn" aria-label="Back">${X("back")}</button><h3>Map</h3></div><img class="mi-vac-map-img" alt="" hidden><p class="mi-vac-hint"></p>`, F.querySelector("img").alt = `${D() || "Vacuum"} map`, F.querySelector("button").onclick = () => {
 				F.hidden = !0, l.hidden = !1, I = "", c.classList.remove("mi-vac-in-areas");
-			}, I = "", ne();
+			}, I = "", L();
 		}
-		let R = Q(s, "div", "mi-vac-areas");
-		R.hidden = !0, i.append(R);
-		let z = [], B = () => {
-			R.hidden = !0, l.hidden = !1, c.classList.remove("mi-vac-in-areas");
+		let z = Q(s, "div", "mi-vac-areas");
+		z.hidden = !0, i.append(z);
+		let B = [], V = () => {
+			z.hidden = !0, l.hidden = !1, c.classList.remove("mi-vac-in-areas");
 		};
-		async function re() {
-			l.hidden = !0, R.hidden = !1, c.classList.add("mi-vac-in-areas"), z = [], R.innerHTML = `<div class="mi-vac-areas-head"><button type="button" class="mi-iconbtn" aria-label="Back">${X("back")}</button><h3>Clean areas</h3></div><div class="mi-vac-areas-body"><p class="mi-vac-hint">Loading areas…</p></div>`, R.querySelector("button").onclick = B;
-			let e = R.querySelector(".mi-vac-areas-body"), r, i, a;
+		async function ne() {
+			l.hidden = !0, z.hidden = !1, c.classList.add("mi-vac-in-areas"), B = [], z.innerHTML = `<div class="mi-vac-areas-head"><button type="button" class="mi-iconbtn" aria-label="Back">${X("back")}</button><h3>Clean areas</h3></div><div class="mi-vac-areas-body"><p class="mi-vac-hint">Loading areas…</p></div>`, z.querySelector("button").onclick = V;
+			let e = z.querySelector(".mi-vac-areas-body"), r, i, a;
 			try {
 				let e = t(), [o, s, c] = await Promise.all([
 					e.callWS({
@@ -3033,7 +3044,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 				for (let e of n) {
 					let t = Q(s, "button", "mi-vac-area", `<span class="mi-vac-badge" hidden></span><span class="mi-vac-area-icon">${X("area")}</span><span class="mi-vac-area-name"></span>`);
 					t.type = "button", t.dataset.area = e.area_id, t.querySelector(".mi-vac-area-name").textContent = e.name, t.onclick = () => {
-						z = z.indexOf(e.area_id) >= 0 ? z.filter((t) => t !== e.area_id) : [...z, e.area_id], p();
+						B = B.indexOf(e.area_id) >= 0 ? B.filter((t) => t !== e.area_id) : [...B, e.area_id], p();
 					}, i.append(t);
 				}
 				r.append(i), e.append(r);
@@ -3042,100 +3053,100 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 			let d = Q(s, "div", "mi-vac-footer"), f = Q(s, "button", "mi-pill");
 			f.type = "button", f.onclick = async () => {
 				f.disabled = !0;
-				let e = N(H, (e) => e.kind === "vacuum");
-				await M(H, e, { areas: z }) ? B() : p();
-			}, d.append(f), R.append(d);
+				let e = N(U, (e) => e.kind === "vacuum");
+				await M(U, e, { areas: B }) ? V() : p();
+			}, d.append(f), z.append(d);
 			let p = () => {
 				for (let t of e.querySelectorAll(".mi-vac-area")) {
-					let e = z.indexOf(t.dataset.area);
+					let e = B.indexOf(t.dataset.area);
 					t.setAttribute("aria-pressed", String(e >= 0));
 					let n = t.querySelector(".mi-vac-badge");
 					n.hidden = e < 0, n.textContent = String(e + 1);
 				}
-				f.disabled = !z.length, f.textContent = `Start cleaning${z.length ? ` (${z.length})` : ""}`;
+				f.disabled = !B.length, f.textContent = `Start cleaning${B.length ? ` (${B.length})` : ""}`;
 			};
 			p();
 		}
-		let V = null;
+		let H = null;
 		t().callWS?.({ type: "config/entity_registry/list_for_display" }).then((e) => {
 			let r = e?.entities || [], i = e?.entity_categories || {};
 			C = Object.fromEntries(r.filter((e) => e.ec !== void 0 && i[e.ec]).map((e) => [e.ei, i[e.ec]])), a.length && k();
 			let o = r.find((e) => e.ei === n)?.di;
 			if (!o) return;
 			let s = r.filter((e) => e.di === o).map((e) => e.ei), c = t().states || {};
-			V = {
+			H = {
 				battery: s.find((e) => /^sensor\./.test(e) && c[e]?.attributes?.device_class === "battery" && !isNaN(Number(c[e].state))),
 				charging: s.find((e) => /^binary_sensor\./.test(e) && c[e]?.attributes?.device_class === "battery_charging")
-			}, H && W(H);
+			}, U && W(U);
 		}).catch(() => {});
-		let ie = setInterval(() => {
-			if (!c.isConnected) return clearInterval(ie);
+		let re = setInterval(() => {
+			if (!c.isConnected) return clearInterval(re);
 			let e = t().states?.[n];
 			u.querySelector(".mi-vac-since").textContent = K(e?.last_changed);
-		}, 5e3), H, U = {
+		}, 5e3), U, ie = {
 			cleaning: "var(--state-vacuum-active-color,#009688)",
 			returning: "var(--state-vacuum-active-color,#009688)",
 			error: "var(--error-color,#db4437)"
 		}, W = (e) => {
-			H = e;
+			U = e;
 			let r = N(e, (e) => e.kind === "vacuum");
 			if (!r) return;
 			let i = t().states?.[n];
 			u.firstChild.textContent = r.status || P() || Z(e.state) || "", u.querySelector(".mi-vac-since").textContent = e.since || "";
-			let a = t().states || {}, o = V?.battery ? Number(a[V.battery]?.state) : r.battery, s = V?.charging ? a[V.charging]?.state === "on" : e.state === "docked" && o < 100, c = u.querySelector(".mi-vac-battery");
+			let a = t().states || {}, o = H?.battery ? Number(a[H.battery]?.state) : r.battery, s = H?.charging ? a[H.charging]?.state === "on" : e.state === "docked" && o < 100, c = u.querySelector(".mi-vac-battery");
 			c.hidden = !Number.isFinite(o), Number.isFinite(o) && (c.innerHTML = `<span>${Math.round(o)}%</span>${X(s ? "batterycharging" : "battery")}`);
-			let l = $e(i), f = d.firstChild;
-			f.className = `container ${l}`, f.style.setProperty("--vacuum-color", U[l] || "var(--mi-muted)");
+			let l = et(i), f = d.firstChild;
+			f.className = `container ${l}`, f.style.setProperty("--vacuum-color", ie[l] || "var(--mi-muted)");
 			for (let e of r.buttons) {
 				let t = p.get(e.key);
 				t && (t.innerHTML = X(e.icon), t.disabled = e.disabled, t.title = e.label, t.setAttribute("aria-label", e.label));
 			}
-			b && (b.querySelector(".mi-vac-chip-value").textContent = Z(r.fanSpeed) || "—"), A(), ne();
+			b && (b.querySelector(".mi-vac-chip-value").textContent = Z(r.fanSpeed) || "—"), A(), L();
 		};
 		return W;
 	}
-	function V(e, t, n) {
+	function H(e, t, n) {
 		let r = Q(s, "div", "mi-center"), i = Q(s, "div", "mi-state");
 		return r.append(i), t.append(r), (e, t) => {
 			let n = t?.attributes?.unit_of_measurement;
 			i.textContent = P() ?? `${Z(e.state) ?? ""}${n ? ` ${n}` : ""}`;
 		};
 	}
-	let ie = {
+	let re = {
 		light: F,
 		cover: I,
 		lock: te,
-		vacuum: re,
-		climate: ne,
-		alarm_control_panel: R,
-		camera: z,
-		switch: L,
-		input_boolean: L,
-		fan: L,
-		automation: L,
-		button: B,
-		input_button: B,
-		scene: B,
-		script: B
-	}, H = () => {};
-	function U(e) {
+		vacuum: ne,
+		climate: L,
+		alarm_control_panel: z,
+		camera: B,
+		switch: R,
+		input_boolean: R,
+		fan: R,
+		automation: R,
+		button: V,
+		input_button: V,
+		scene: V,
+		script: V
+	}, U = () => {};
+	function ie(e) {
 		A(), c.classList.remove("mi-wide", "mi-vacuum", "mi-vac-in-areas"), E.replaceChildren(), k = void 0;
 		let t = Q(s, "div");
-		if (E.append(t), m.hidden = !1, H = (e.unavailable ? V : ie[e.domain] || V)(e, t), e.attributes.length) {
+		if (E.append(t), m.hidden = !1, U = (e.unavailable ? H : re[e.domain] || H)(e, t), e.attributes.length) {
 			let t = Q(s, "details", "mi-attrs", `<summary><span>Attributes</span>${X("chevron")}</summary>`), n = Q(s, "dl");
 			for (let [t, r] of e.attributes) n.append(Q(s, "dt"), Q(s, "dd")), n.lastChild.previousSibling.textContent = t, n.lastChild.textContent = r;
 			t.append(n), E.append(t);
 		}
 	}
 	function W() {
-		let e = t().states?.[n], r = Fe(e);
+		let e = t().states?.[n], r = Ie(e);
 		p.textContent = r.name, m.textContent = r.unavailable ? "Unavailable" : [P() ?? Z(r.state), r.changed && `changed ${r.changed}`].filter(Boolean).join(" · ");
 		let i = [
 			r.unavailable,
 			r.domain,
 			...r.controls.map((e) => `${e.kind}:${e.key || ""}:${(e.options || []).join(",")}:${(e.buttons || e.modes || []).length}`)
 		].join("|");
-		i !== O && (O = i, U(r)), H(r, e);
+		i !== O && (O = i, ie(r)), U(r, e);
 	}
 	let G = () => {
 		c.open && c.close();
@@ -3148,7 +3159,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 		e.target === c && G();
 	}), c.addEventListener("close", () => {
 		A(), c.remove();
-	}), l.prepend(be(s)), xe(c, {
+	}), l.prepend(xe(s)), Se(c, {
 		close: G,
 		top: ".sheet-grab, .mi-head",
 		ownDrag: ".mi-slider, .mi-dial, .mi-cover-switch, .mi-mode"
@@ -3159,7 +3170,7 @@ function ct({ host: e, getHass: t, entityId: n, onError: r = () => {}, openHaVie
 	};
 }
 // shared/ha-icons.mjs
-var lt = {
+var ut = {
 	ai_task: "mdi:star-four-points",
 	air_quality: "mdi:air-filter",
 	alert: "mdi:alert",
@@ -3228,17 +3239,17 @@ var lt = {
 	window: "mdi:window-closed",
 	zone: "mdi:map-marker-radius"
 };
-function ut(e, t) {
+function dt(e, t) {
 	let n = Object.keys(t).map(Number).filter((e) => !Number.isNaN(e)).sort((e, t) => e - t);
 	if (!n.length || e < n[0]) return;
 	let r = n[0];
 	for (let t of n) e >= t && (r = t);
 	return t[String(r)];
 }
-function dt(e, t) {
-	if (t) return e && t.state?.[e] ? t.state[e] : e !== void 0 && t.range && !Number.isNaN(Number(e)) ? ut(Number(e), t.range) ?? t.default : t.default;
-}
 function ft(e, t) {
+	if (t) return e && t.state?.[e] ? t.state[e] : e !== void 0 && t.range && !Number.isNaN(Number(e)) ? dt(Number(e), t.range) ?? t.default : t.default;
+}
+function pt(e, t) {
 	let n = e.entity_id.split(".")[0], r = e.attributes || {};
 	if (n === "sun") return t === "above_horizon" ? "mdi:white-balance-sunny" : "mdi:weather-night";
 	if (n === "update") return t === "on" ? r.in_progress ? "mdi:package-down" : "mdi:package-up" : "mdi:package";
@@ -3248,15 +3259,15 @@ function ft(e, t) {
 		if (!r.has_time) return "mdi:calendar";
 	}
 }
-function pt(e, { entry: t, platform: n, component: r, state: i = e?.state } = {}) {
+function mt(e, { entry: t, platform: n, component: r, state: i = e?.state } = {}) {
 	if (!e?.entity_id) return;
 	let a = e.entity_id.split(".")[0], o = e.attributes || {};
 	if (o.icon) return o.icon;
 	if (t?.ic) return t.ic;
 	let s;
-	return t?.tk && n && (s = dt(i, n[a]?.[t.tk])), s ||= ft(e, i), !s && r && (s = dt(i, o.device_class && r[o.device_class] || r._)), s || lt[a] || "mdi:bookmark";
+	return t?.tk && n && (s = ft(i, n[a]?.[t.tk])), s ||= pt(e, i), !s && r && (s = ft(i, o.device_class && r[o.device_class] || r._)), s || ut[a] || "mdi:bookmark";
 }
-function mt(e, t, { timeoutMs: n = 4e3, timers: r = globalThis } = {}) {
+function ht(e, t, { timeoutMs: n = 4e3, timers: r = globalThis } = {}) {
 	let i = new Map((t?.entities || []).filter((e) => e.ei).map((e) => [e.ei, e])), a = (t, i) => new Promise((a) => {
 		let o = r.setTimeout(() => a({}), n);
 		e.sendMessagePromise({
@@ -3268,7 +3279,7 @@ function mt(e, t, { timeoutMs: n = 4e3, timers: r = globalThis } = {}) {
 	return { async iconFor(e) {
 		if (!e?.entity_id) return;
 		let t = i.get(e.entity_id), n = e.entity_id.split(".")[0], [r, a] = await Promise.all([c(o, "entity_component", n), t?.pl && t.tk ? c(s, "entity", t.pl) : void 0]);
-		return pt(e, {
+		return mt(e, {
 			entry: t,
 			platform: a,
 			component: r
@@ -3276,7 +3287,7 @@ function mt(e, t, { timeoutMs: n = 4e3, timers: r = globalThis } = {}) {
 	} };
 }
 // shared/ha-state-text.mjs
-function ht(e, t = {}, n, r) {
+function gt(e, t = {}, n, r) {
 	let i = r ?? e?.state;
 	if (i == null) return "";
 	let a = (e?.entity_id || "").split(".")[0], o = e?.attributes?.device_class, s = [];
@@ -3292,14 +3303,14 @@ function ht(e, t = {}, n, r) {
 	let l = String(i).replace(/_/g, " ");
 	return l.charAt(0).toUpperCase() + l.slice(1);
 }
-function gt(e, t, n) {
+function _t(e, t, n) {
 	try {
 		let t = JSON.parse(e?.getItem("selectedLanguage") || "null");
 		if (t) return t;
 	} catch {}
 	return t?.language || n?.split("-")[0] || "en";
 }
-function _t(e, t, n = "en", r = () => {}) {
+function vt(e, t, n = "en", r = () => {}) {
 	let i = new Map((t?.entities || []).filter((e) => e.ei).map((e) => [e.ei, e])), a = {}, o = /* @__PURE__ */ new Set(), s = (t, i) => {
 		let s = `${t}:${i}`;
 		o.has(s) || (o.add(s), e.sendMessagePromise({
@@ -3314,20 +3325,32 @@ function _t(e, t, n = "en", r = () => {}) {
 	return { format(e, t) {
 		if (!e?.entity_id) return "";
 		let n = i.get(e.entity_id);
-		return s("entity_component", e.entity_id.split(".")[0]), n?.pl && n.tk && s("entity", n.pl), ht(e, a, n, t);
+		return s("entity_component", e.entity_id.split(".")[0]), n?.pl && n.tk && s("entity", n.pl), gt(e, a, n, t);
 	} };
 }
+// shared/ws-requests.mjs
+var yt = (e) => ({
+	type: "three_d_rooms/request",
+	operation: "components",
+	data: {
+		id: e,
+		include_thumbnails: !0
+	}
+}), bt = () => ({
+	type: "three_d_rooms/request",
+	operation: "models"
+});
 // dashboard/standalone-fit.mjs
-function vt({ standalone: e, innerWidth: t, innerHeight: n, screenWidth: r, screenHeight: i, insetTop: a }) {
+function xt({ standalone: e, innerWidth: t, innerHeight: n, screenWidth: r, screenHeight: i, insetTop: a }) {
 	if (!e || !(a > 0)) return n;
 	let o = n >= t ? Math.max(r, i) : Math.min(r, i);
 	return Math.abs(n + a - o) <= 2 ? n + a : n;
 }
-function yt(e = window) {
+function St(e = window) {
 	let t = e.document, n = t.createElement("div");
 	n.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none", t.documentElement.append(n);
 	let r = () => {
-		let r = vt({
+		let r = xt({
 			standalone: e.navigator.standalone === !0 || e.matchMedia?.("(display-mode: standalone)").matches === !0,
 			innerWidth: e.innerWidth,
 			innerHeight: e.innerHeight,
@@ -3340,16 +3363,14 @@ function yt(e = window) {
 	return r(), e.addEventListener("resize", r), e.addEventListener("orientationchange", () => setTimeout(r, 250)), e.visualViewport?.addEventListener("resize", r), r;
 }
 // dashboard/standalone.js
-yt();
-var bt = document.getElementById("status"), xt = (e) => {
-	bt.hidden = !1, bt.textContent = e;
-};
-async function St() {
-	let e = document.body.dataset.view;
-	await customElements.whenDefined("three-d-rooms-card");
-	let t = await A({
+St();
+var Ct = document.getElementById("status"), wt = (e) => {
+	Ct.hidden = !1, Ct.textContent = e;
+}, Tt = (e) => globalThis.webkit?.messageHandlers?.room?.postMessage(e);
+async function Et() {
+	let e = document.body.dataset.view, t = await A({
 		hassUrl: location.origin,
-		...H(localStorage)
+		...ie(localStorage)
 	}), n = new URL(location.href);
 	for (let e of [
 		"auth_callback",
@@ -3357,52 +3378,63 @@ async function St() {
 		"state"
 	]) n.searchParams.delete(e);
 	history.replaceState(null, "", n);
-	let r = await V({ auth: t }), i = await r.sendMessagePromise({ type: "auth/current_user" }), a = async () => {
-		let e = new Set(JSON.parse(document.body.dataset.modules || "[]"));
-		try {
-			let t = await r.sendMessagePromise({ type: "lovelace/resources" });
-			for (let n of t) n.type === "module" && e.add(n.url);
-		} catch {}
-		await Promise.allSettled([...e].filter((e) => !e.includes("/three_d_rooms_static/")).map((e) => import(
-			/* @vite-ignore */
-			new URL(e, location.origin).href
+	let r = await H({ auth: t }), i = U(r, [yt(e), bt()]), a, o, s = new Promise((e) => ne(r, (t) => {
+		o = t, a?.setStates(t), e();
+	})), [c, l, u] = await Promise.all([
+		r.sendMessagePromise({ type: "auth/current_user" }),
+		r.sendMessagePromise({ type: "config/entity_registry/list_for_display" }).catch(() => null),
+		F(r).catch(() => ({})),
+		customElements.whenDefined("three-d-rooms-card")
+	]);
+	_e({
+		resolver: he({ loadModules: async () => {
+			let e = new Set(JSON.parse(document.body.dataset.modules || "[]"));
+			try {
+				let t = await r.sendMessagePromise({ type: "lovelace/resources" });
+				for (let n of t) n.type === "module" && e.add(n.url);
+			} catch {}
+			await Promise.allSettled([...e].filter((e) => !e.includes("/three_d_rooms_static/")).map((e) => import(
+				/* @vite-ignore */
+				new URL(e, location.origin).href
 )));
-	}, o = await r.sendMessagePromise({ type: "config/entity_registry/list_for_display" }).catch(() => null);
-	ge({
-		resolver: me({ loadModules: a }),
-		registryIcon: he(o),
-		iconFor: mt(r, o).iconFor
+		} }),
+		registryIcon: ge(l),
+		iconFor: ht(r, l).iconFor
 	});
-	let s = await F(r).catch(() => ({})), c = document.createElement("three-d-rooms-card"), l = new URL(location.href).searchParams.get("quality");
-	c.setConfig({
+	let d = document.createElement("three-d-rooms-card"), f = new URL(location.href).searchParams.get("quality");
+	d.setConfig({
 		saved_view: e,
 		height: "auto",
 		edit_button: !1,
-		...["high", "low"].includes(l) ? { quality: l } : {}
-	}), c.setAttribute("fill-page", "");
-	let u = gt(localStorage, s, navigator.language), d = () => {}, f = _t(r, o, u, () => d()), p = ie({
+		...["high", "low"].includes(f) ? { quality: f } : {}
+	}), d.addEventListener("three-d-rooms-progress", ({ detail: e }) => Tt({ progress: e.value })), d.addEventListener("three-d-rooms-settled", ({ detail: e }) => {
+		if (e.state !== "shown") return Tt(e.state);
+		requestAnimationFrame(() => requestAnimationFrame(() => Tt(e.state)));
+	}), d.setAttribute("fill-page", "");
+	let p = _t(localStorage, u, navigator.language), m = () => {}, h = vt(r, l, p, () => m());
+	a = re({
 		auth: t,
 		connection: r,
-		user: i,
-		config: s,
-		language: u,
-		formatEntityState: (e, t) => f.format(e, t),
+		user: c,
+		config: u,
+		language: p,
+		prefetched: i,
+		formatEntityState: (e, t) => h.format(e, t),
 		origin: location.origin,
 		onChange: (e) => {
-			c.hass = e, m?.update();
+			d.hass = e, g?.update();
 		}
-	}), m;
-	c.addEventListener("hass-more-info", (e) => {
-		m?.close(), m = ct({
+	});
+	let g;
+	d.addEventListener("hass-more-info", (e) => {
+		g?.close(), g = lt({
 			host: document.body,
-			getHass: () => p.build(),
+			getHass: () => a.build(),
 			entityId: e.detail.entityId,
 			onError: (e) => console.error(e)
 		});
-	}), d = p.refresh, r.addEventListener("ready", () => p.setConnected(!0)), r.addEventListener("disconnected", () => p.setConnected(!1)), await new Promise((e) => re(r, (t) => {
-		p.setStates(t), e();
-	})), c.hass = p.build(), bt.hidden = !0, document.body.append(c);
+	}), m = a.refresh, r.addEventListener("ready", () => a.setConnected(!0)), r.addEventListener("disconnected", () => a.setConnected(!1)), await s, a.setStates(o), Ct.hidden = !0, document.body.append(d);
 }
-St().catch((e) => {
-	console.error(e), xt(e?.message || "Could not connect to Home Assistant. Reload to try again.");
+Et().catch((e) => {
+	console.error(e), Tt("failed"), wt(e?.message || "Could not connect to Home Assistant. Reload to try again.");
 });

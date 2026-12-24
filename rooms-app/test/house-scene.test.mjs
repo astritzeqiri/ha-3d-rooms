@@ -380,3 +380,69 @@ test("a new scene compiles its shaders first and draws its first frame without s
     globalThis.requestAnimationFrame = raf;
   }
 });
+
+test("rooms decode side by side, and one failure frees the others", async () => {
+  const original = GLTFLoader.prototype.loadAsync;
+  const pending = [];
+  GLTFLoader.prototype.loadAsync = () =>
+    new Promise((resolve, reject) => pending.push({ resolve, reject }));
+  try {
+    const view = Object.create(SceneView.prototype);
+    view.renderer = { domElement: { dataset: {} } };
+    view.generation = 0;
+    const disposed = [],
+      progress = [];
+    view.options = { onPrepare: (fraction) => progress.push(fraction) };
+    view.disposeScene = (o) => disposed.push(o);
+    view.prepareAsset = () => assert.fail("an incomplete house was shown");
+    const layer = { transform: new THREE.Matrix4().toArray(), nodeIds: {} };
+    const loading = view.loadLayers({}, [
+      { ...layer, url: "a" },
+      { ...layer, url: "b" },
+    ]);
+    await new Promise((resolve) => setTimeout(resolve));
+    assert.equal(pending.length, 2);
+    const group = new THREE.Group();
+    pending[1].resolve({ scene: group });
+    pending[0].reject(new Error("broken room"));
+    await assert.rejects(loading, /broken room/);
+    assert.ok(disposed.includes(group));
+    assert.deepEqual(progress, [0.25]);
+  } finally {
+    GLTFLoader.prototype.loadAsync = original;
+  }
+});
+test("a held first frame is drawn once, when asked for", () => {
+  const view = Object.create(SceneView.prototype);
+  let drawn = 0;
+  view.renderer = { domElement: { dataset: {} } };
+  view.frameHeld = true;
+  view.render = () => {
+    if (!view.frameHeld) drawn++;
+  };
+  view.showFirstFrame();
+  view.showFirstFrame();
+  assert.equal(drawn, 1);
+  assert.ok("firstRenderMs" in view.renderer.domElement.dataset);
+});
+test("compiling covers hidden airflow, but not that of other rooms", () => {
+  const view = Object.create(SceneView.prototype);
+  view.scene = new THREE.Scene();
+  const airflow = () => {
+    const group = new THREE.Group();
+    group.visible = false;
+    group.add(new THREE.Mesh());
+    view.scene.add(group);
+    return group;
+  };
+  const here = airflow(),
+    elsewhere = airflow();
+  view.fixtures = new Map([
+    ["a", { climateVisuals: [{ group: here }] }],
+    ["b", { outOfScope: true, climateVisuals: [{ group: elsewhere }] }],
+  ]);
+  const seen = new Set();
+  view.shownObjects().traverse((object) => seen.add(object));
+  assert.ok(seen.has(here.children[0]));
+  assert.ok(!seen.has(elsewhere.children[0]));
+});

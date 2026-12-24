@@ -6,6 +6,7 @@ python -m unittest discover -s /repo/integration-tests -p test_native.py -v
 
 import importlib
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -372,12 +373,24 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         self.assertIn('data-view="my-house_1"', response.text)
         self.assertIn("three-d-rooms-standalone.js?v=1.2.3.456", response.text)
+        self.assertIn('data-room-signal="1"', response.text)
+        self.assertNotIn("@PRELOAD@", response.text)
         for bad in ['x"><script>', "../x", "A", "", "a" * 81]:
             with self.assertRaises(web.HTTPNotFound):
                 await view.get(SimpleNamespace(), bad)
         del self.hass.data["three_d_rooms"]["assets_version"]
         with self.assertRaises(web.HTTPServiceUnavailable):
             await view.get(SimpleNamespace(), "my-house_1")
+
+    async def test_standalone_page_preloads_only_files_that_exist(self):
+        standalone = importlib.import_module("custom_components.three_d_rooms.standalone")
+        frontend = Path(standalone.__file__).parent / "frontend"
+        links = standalone.preload_links(frontend)
+        paths = re.findall(r'href="/three_d_rooms_static/([^"]+)"', links)
+        self.assertTrue(any(path.startswith("three-d-rooms-scene-") for path in paths))
+        self.assertIn("basis/basis_transcoder.wasm", paths)
+        for path in paths:
+            self.assertTrue((frontend / path).is_file(), path)
 
     async def test_signed_in_users_read_and_use_cards_but_only_admins_edit(self):
         from aiohttp import web

@@ -4,7 +4,11 @@ import {
   getConfig,
   subscribeEntities,
 } from "home-assistant-js-websocket";
-import { createStandaloneHass, tokenStore } from "./standalone-hass.mjs";
+import {
+  createStandaloneHass,
+  prefetchWS,
+  tokenStore,
+} from "./standalone-hass.mjs";
 import {
   createIconResolver,
   defineStateIcon,
@@ -16,6 +20,7 @@ import {
   createStateTextSource,
   pageLanguage,
 } from "../shared/ha-state-text.mjs";
+import { modelsRequest, savedViewRequest } from "../shared/ws-requests.mjs";
 import { fitPage } from "./standalone-fit.mjs";
 /**
  * Full-screen page for one saved dashboard view, with no Home Assistant
@@ -28,9 +33,11 @@ const say = (text) => {
   status.hidden = false;
   status.textContent = text;
 };
+/** The iOS app keeps the room's last picture, with a loading bar, up until it hears that the room is shown. */
+const tellApp = (state) =>
+  globalThis.webkit?.messageHandlers?.room?.postMessage(state);
 async function start() {
   const view = document.body.dataset.view;
-  await customElements.whenDefined("three-d-rooms-card");
   const auth = await getAuth({
     hassUrl: location.origin,
     ...tokenStore(localStorage),
@@ -41,11 +48,30 @@ async function start() {
     clean.searchParams.delete(key);
   history.replaceState(null, "", clean);
   const connection = await createConnection({ auth });
+  // Everything the page needs is asked for at once: one round trip to Home
+  // Assistant instead of one each, which adds up on a phone away from home.
+  const prefetched = prefetchWS(connection, [
+    savedViewRequest(view),
+    modelsRequest(),
+  ]);
+  let standalone, latest;
+  const firstStates = new Promise((resolve) =>
+    subscribeEntities(connection, (states) => {
+      latest = states;
+      standalone?.setStates(states);
+      resolve();
+    }),
+  );
   // Any signed-in user may open a view (a family member, a wall tablet);
   // device control follows their Home Assistant permissions.
-  const user = await connection.sendMessagePromise({
-    type: "auth/current_user",
-  });
+  const [user, registry, config] = await Promise.all([
+    connection.sendMessagePromise({ type: "auth/current_user" }),
+    connection
+      .sendMessagePromise({ type: "config/entity_registry/list_for_display" })
+      .catch(() => null),
+    getConfig(connection).catch(() => ({})),
+    customElements.whenDefined("three-d-rooms-card"),
+  ]);
   // Home Assistant draws marker icons with its own elements, which this page
   // lacks. Custom icon sets live in the user's frontend modules: loaded on need.
   const loadModules = async () => {
@@ -67,15 +93,11 @@ async function start() {
         ),
     );
   };
-  const registry = await connection
-    .sendMessagePromise({ type: "config/entity_registry/list_for_display" })
-    .catch(() => null);
   defineStateIcon({
     resolver: createIconResolver({ loadModules }),
     registryIcon: registryIcons(registry),
     iconFor: createEntityIconSource(connection, registry).iconFor,
   });
-  const config = await getConfig(connection).catch(() => ({}));
   const card = document.createElement("three-d-rooms-card");
   // `height: auto` fills the screen. Home Assistant's more-info dialog is part
   // of its own frontend, so the Edit shortcut to the manager is left out.
@@ -87,6 +109,16 @@ async function start() {
     edit_button: false,
     ...(["high", "low"].includes(quality) ? { quality } : {}),
   });
+  card.addEventListener("three-d-rooms-progress", ({ detail }) =>
+    tellApp({ progress: detail.value }),
+  );
+  card.addEventListener("three-d-rooms-settled", ({ detail }) => {
+    if (detail.state !== "shown") return tellApp(detail.state);
+    // Two frames later the room, with its shadows, is really on screen.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => tellApp(detail.state)),
+    );
+  });
   // Sized by the page and kept clear of the iPhone status bar and notch.
   card.setAttribute("fill-page", "");
   // State words as Home Assistant shows them (a door: Open/Closed).
@@ -95,12 +127,13 @@ async function start() {
   const stateText = createStateTextSource(connection, registry, language, () =>
     refreshWords(),
   );
-  const standalone = createStandaloneHass({
+  standalone = createStandaloneHass({
     auth,
     connection,
     user,
     config,
     language,
+    prefetched,
     formatEntityState: (stateObj, state) => stateText.format(stateObj, state),
     origin: location.origin,
     onChange: (hass) => {
@@ -126,18 +159,14 @@ async function start() {
     standalone.setConnected(false),
   );
   // Show the room only once states exist, so devices never flash as unavailable.
-  await new Promise((resolve) =>
-    subscribeEntities(connection, (states) => {
-      standalone.setStates(states);
-      resolve();
-    }),
-  );
-  card.hass = standalone.build();
+  await firstStates;
+  standalone.setStates(latest);
   status.hidden = true;
   document.body.append(card);
 }
 start().catch((error) => {
   console.error(error);
+  tellApp("failed");
   say(
     error?.message ||
       "Could not connect to Home Assistant. Reload to try again.",

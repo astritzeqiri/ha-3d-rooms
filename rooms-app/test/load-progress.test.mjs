@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadProgress } from "../shared/load-progress.mjs";
+import { loadPosition, loadProgress } from "../shared/load-progress.mjs";
 import { sceneBlob } from "../shared/scene-download.mjs";
 import { shortRoomTitle, deviceLabel } from "../shared/workspace.mjs";
 
@@ -16,7 +16,33 @@ test("one room of unknown size shows megabytes and no bar position", () => {
     value: undefined,
     text: "Downloading your room… · 3.0 MB",
   });
-  assert.equal(loadProgress(undefined).text, "Downloading your room…");
+  assert.equal(loadProgress(undefined).text, "Opening your room…");
+});
+
+test("a room kept on the device is opened, not downloaded", () => {
+  const stored = { index: 1, count: 4, loaded: 9, total: 9, stored: true };
+  assert.deepEqual(loadProgress(stored), {
+    value: 0.5,
+    text: "Opening room 2 of 4…",
+  });
+});
+
+test("one bar covers the download and the preparation, in order", () => {
+  const seen = [
+    loadPosition("fetch", 0),
+    loadPosition("fetch", 0.5),
+    loadPosition("fetch", 1),
+    loadPosition("prepare", 0),
+    loadPosition("prepare", 0.5),
+    loadPosition("prepare", 7),
+  ];
+  assert.deepEqual(
+    seen,
+    [...seen].sort((a, b) => a - b),
+  );
+  assert.equal(seen[2], seen[3]);
+  // The last step is the first frame itself.
+  assert.ok(seen[0] > 0 && seen.at(-1) < 1);
 });
 
 test("a house counts its rooms", () => {

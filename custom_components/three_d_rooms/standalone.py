@@ -37,15 +37,37 @@ PAGE = """<!doctype html>
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
 <title>3D Rooms</title>
+@PRELOAD@
 <style>html,body{margin:0;background:#101715;color:#edf2eb;font:14px/1.5 system-ui;overscroll-behavior:none;overflow:hidden}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}three-d-rooms-card{display:block;position:absolute;top:0;left:0;width:100%;height:100vh;height:var(--three-d-rooms-page-height,100dvh)}.status{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}</style>
 </head>
-<body data-view="@VIEW@" data-modules="@MODULES@">
+<body data-room-signal="1" data-view="@VIEW@" data-modules="@MODULES@">
 <div class="status" id="status" role="status">Connecting to Home Assistant…</div>
 <script type="module" src="@STATIC@/three-d-rooms-card.js?v=@VERSION@"></script>
 <script type="module" src="@STATIC@/three-d-rooms-standalone.js?v=@VERSION@"></script>
 </body>
 </html>
 """
+
+
+def preload_links(frontend):
+    """Fetch the 3D engine and texture decoder along with the page.
+
+    Otherwise the browser learns of each only after running the script before
+    it. The device pop-up's chunk stays lazy.
+    """
+    scripts = sorted(
+        path.name
+        for path in frontend.glob("three-d-rooms-*-*.js")
+        if not path.name.startswith("three-d-rooms-more-info-")
+    )
+    decoder = sorted(path.name for path in frontend.glob("basis/basis_transcoder.*"))
+    return "\n".join(
+        [f'<link rel="modulepreload" href="{STATIC_URL}/{escape(name, quote=True)}">' for name in scripts]
+        + [
+            f'<link rel="preload" as="fetch" crossorigin href="{STATIC_URL}/basis/{escape(name, quote=True)}">'
+            for name in decoder
+        ]
+    )
 
 
 def extra_modules(hass):
@@ -66,7 +88,8 @@ class StandalonePageView(HomeAssistantView):
         self.hass = hass
 
     async def get(self, request, view_id):
-        version = self.hass.data.get(DOMAIN, {}).get("assets_version")
+        data = self.hass.data.get(DOMAIN, {})
+        version = data.get("assets_version")
         if not VIEW_ID.fullmatch(view_id):
             raise web.HTTPNotFound()
         if version is None:
@@ -74,6 +97,7 @@ class StandalonePageView(HomeAssistantView):
         return web.Response(
             text=PAGE.replace("@VIEW@", escape(view_id, quote=True))
             .replace("@MODULES@", escape(json.dumps(extra_modules(self.hass)), quote=True))
+            .replace("@PRELOAD@", data.get("preload_links", ""))
             .replace("@STATIC@", STATIC_URL)
             .replace("@VERSION@", escape(version, quote=True)),
             content_type="text/html",

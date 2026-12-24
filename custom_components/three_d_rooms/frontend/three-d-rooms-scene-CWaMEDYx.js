@@ -16372,25 +16372,32 @@ var cm = class {
 		let r = performance.now(), i = ++this.generation, a = await $p(t, n, this.renderer);
 		return this.renderer.domElement.dataset.assetCache = a.hit ? "hit" : "miss", i === this.generation ? this.prepareAsset(e, a.scene, r) : (this.disposeScene(a.scene), !1);
 	}
-	async loadLayers(e, t) {
-		let n = performance.now(), r = ++this.generation, i = new Hn(), a = 0, o = [];
+	async loadLayers(e, t, { show: n } = {}) {
+		let r = performance.now(), i = ++this.generation, a = new Hn(), o = 0, s = [], c = 0, l = await Promise.allSettled(t.map(async (e) => {
+			let n = await $p(e.url, e.assetCache, this.renderer);
+			return i === this.generation && this.options?.onPrepare?.(++c / t.length / 2), n;
+		})), u = l.find((e) => e.status === "rejected");
+		if (u || i !== this.generation) {
+			for (let { value: e } of l) e && this.disposeScene(e.scene);
+			if (i !== this.generation) return !1;
+			throw u.reason;
+		}
 		try {
-			for (let e of t) {
-				let t = await $p(e.url, e.assetCache, this.renderer);
-				if (t.hit && a++, o.push(Math.round((t.bytes || 0) / 1024 / 1024)), r !== this.generation) return this.disposeScene(t.scene), this.disposeScene(i), !1;
-				t.scene.traverse((t) => {
-					t.userData.appearanceId && (t.userData.appearanceVisible = (e.appearance || []).find((e) => e.id === t.userData.appearanceId)?.visible ?? !0), t.userData.controlId && e.nodeIds[t.userData.controlId] && (t.userData.controlId = e.nodeIds[t.userData.controlId]);
+			for (let [e, n] of t.entries()) {
+				let t = l[e].value;
+				t.hit && o++, s.push(Math.round((t.bytes || 0) / 1024 / 1024)), t.scene.traverse((e) => {
+					e.userData.appearanceId && (e.userData.appearanceVisible = (n.appearance || []).find((t) => t.id === e.userData.appearanceId)?.visible ?? !0), e.userData.controlId && n.nodeIds[e.userData.controlId] && (e.userData.controlId = n.nodeIds[e.userData.controlId]);
 				});
-				let n = new Hn();
-				n.userData.pickRoom = e.model, n.matrixAutoUpdate = !1, n.matrix.fromArray(e.transform), n.matrixWorldNeedsUpdate = !0, n.add(t.scene), i.add(n);
+				let r = new Hn();
+				r.userData.pickRoom = n.model, r.matrixAutoUpdate = !1, r.matrix.fromArray(n.transform), r.matrixWorldNeedsUpdate = !0, r.add(t.scene), a.add(r);
 			}
-			return this.renderer.domElement.dataset.assetCacheMb = o.join(","), this.renderer.domElement.dataset.assetCache = a === t.length ? "hit" : a ? "partial" : "miss", this.prepareAsset(e, i, n);
+			return this.renderer.domElement.dataset.assetCacheMb = s.join(","), this.renderer.domElement.dataset.assetCache = o === t.length ? "hit" : o ? "partial" : "miss", await this.prepareAsset(e, a, r, n);
 		} catch (e) {
-			throw this.disposeScene(i), e;
+			throw this.disposeScene(a), e;
 		}
 	}
-	async prepareAsset(e, t, n) {
-		let r = this.generation;
+	async prepareAsset(e, t, n, r) {
+		let i = this.generation;
 		this.shadowsCurrent = !1, this.preparedViews = /* @__PURE__ */ new Map(), this.clearClimateVisuals(), this.disposeScene(this.scene), this.scene.clear(), this.groundShadow = null, this.groundBox = null, this.roomHighlight = null, this.model = e, this.asset = t, this.scene.add(this.asset), this.materials = [], this.nodes = /* @__PURE__ */ new Map(), this.asset.traverse((e) => {
 			if (e.userData.controlId && this.nodes.set(e.userData.controlId, e), e.isMesh) {
 				e.castShadow = !e.userData.daylightWindowId, e.receiveShadow = !0, e.material = Array.isArray(e.material) ? e.material.map((e) => e.clone()) : e.material.clone();
@@ -16437,28 +16444,34 @@ var cm = class {
 				base: t.intensity ?? 12
 			});
 		}
-		let i = (e) => {
+		let a = (e) => {
 			let t = 0;
 			for (let n = e.parent; n; n = n.parent) t++;
 			return t;
 		};
-		e.controls.flatMap((e) => (e.nodeIds || []).map((e) => this.nodes.get(e)).filter(Boolean).map((t) => [e.id, t])).sort((e, t) => i(e[1]) - i(t[1])).forEach(([e, t]) => t.traverse((t) => {
+		e.controls.flatMap((e) => (e.nodeIds || []).map((e) => this.nodes.get(e)).filter(Boolean).map((t) => [e.id, t])).sort((e, t) => a(e[1]) - a(t[1])).forEach(([e, t]) => t.traverse((t) => {
 			t.userData.pickControl = e;
 		})), this.daylight = e.daylight ? Fd(e.daylight) : null, this.daylight && this.scene.add(this.daylight.group), this.daylightMode = e.daylight?.mode ?? "night", this.sunEntity = void 0, this.lastStates = /* @__PURE__ */ new Map();
-		let { center: a, size: o } = this.applyHouseScope();
-		this.defaultTarget = e.camera?.target || a.toArray(), this.defaultPosition = e.camera?.position || a.clone().add(new K(o * .7, o * .65, o * .7)).toArray();
-		let s = performance.now();
-		this.renderer.domElement.dataset.prepareMs = Math.round(s - n);
-		let c = this.compiling = {};
+		let { center: o, size: s } = this.applyHouseScope();
+		this.defaultTarget = e.camera?.target || o.toArray(), this.defaultPosition = e.camera?.position || o.clone().add(new K(s * .7, s * .65, s * .7)).toArray(), r && r !== e && this.canShowHouseView(r) && (this.model = r, this.applyHouseScope());
+		let c = performance.now();
+		this.renderer.domElement.dataset.prepareMs = Math.round(c - n);
+		let l = this.compiling = {};
 		this.renderSuspended = !0;
 		try {
-			for (await this.compileShown(); r === this.generation && this.shadowLights > 0 && this.hasBrokenShaders();) this.lowerShadowLimit(this.shadowLights), this.applyHouseScope(), await this.compileShown();
+			for (await this.compileShown(); i === this.generation && this.shadowLights > 0 && this.hasBrokenShaders();) this.lowerShadowLimit(this.shadowLights), this.applyHouseScope(), await this.compileShown();
 		} finally {
-			this.compiling === c && (this.compiling = null, this.renderSuspended = !1);
+			this.compiling === l && (this.compiling = null, this.renderSuspended = !1);
 		}
-		if (r !== this.generation) return !1;
-		let l = performance.now();
-		return this.renderer.domElement.dataset.compileMs = Math.round(l - s), this.deferShadows = !0, this.setView(this.options.mode), this.renderer.domElement.dataset.firstRenderMs = Math.round(performance.now() - l), !0;
+		if (i !== this.generation) return !1;
+		let u = performance.now();
+		return this.renderer.domElement.dataset.compileMs = Math.round(u - c), this.deferShadows = !0, this.frameHeld = !!this.options.holdFirstFrame, this.setView(this.options.mode), this.frameHeld || (this.renderer.domElement.dataset.firstRenderMs = Math.round(performance.now() - u)), !0;
+	}
+	showFirstFrame() {
+		if (!this.frameHeld) return;
+		this.frameHeld = !1;
+		let e = performance.now();
+		this.render(), this.renderer.domElement.dataset.firstRenderMs = Math.round(performance.now() - e);
 	}
 	hasBrokenShaders() {
 		let e = !1;
@@ -16478,13 +16491,25 @@ var cm = class {
 		let t = Math.max(0, Math.min(e - 2, Math.floor(e * .75)));
 		this.shadowLimit = Math.min(this.shadowLimit ?? Infinity, t), this.renderer.domElement && (this.renderer.domElement.dataset.shadowLimit = this.shadowLimit);
 	}
+	shownObjects() {
+		return {
+			traverse: (e) => {
+				this.scene.traverseVisible(e);
+				for (let t of this.fixtures?.values() ?? []) if (!t.outOfScope) for (let { group: n } of t.climateVisuals ?? []) n.visible || n.traverse(e);
+			},
+			traverseVisible: () => {}
+		};
+	}
 	async compileShown() {
-		if (!this.contextLost) try {
-			await this.renderer.compileAsync({
-				traverse: (e) => this.scene.traverseVisible(e),
-				traverseVisible: () => {}
-			}, this.camera, this.scene);
-		} catch {}
+		if (this.contextLost) return;
+		let { programs: e = [] } = this.renderer.info ?? {}, t = this.options?.onPrepare && setInterval(() => e.length && this.options?.onPrepare?.(.5 + e.filter((e) => e.isReady()).length / e.length / 2), 50);
+		try {
+			let t = this.shownObjects();
+			for (await this.renderer.compileAsync(t, this.camera, this.scene); !this.contextLost && e.some((e) => !e.isReady());) await new Promise((e) => setTimeout(e, 10));
+			if (!this.contextLost) for (let t of e) t.getUniforms();
+		} catch {} finally {
+			t && clearInterval(t);
+		}
 	}
 	applyHouseScope() {
 		let e = this.model, n = e.houseFloor, r = e.members ? this.asset.children.filter((e) => e.userData.pickRoom) : [], i = new Set((e.members || []).map((e) => e.model));
@@ -16659,10 +16684,9 @@ var cm = class {
 		let i = this.model, a = this.shadowsCurrent, o, s;
 		this.renderSuspended = !0;
 		try {
-			this.model = e, this.applyHouseScope(), s = this.shadowLights, o = this.renderer.compileAsync({
-				traverse: (e) => this.scene.traverseVisible(e),
-				traverseVisible: () => {}
-			}, this.camera, this.scene);
+			this.model = e, this.applyHouseScope(), s = this.shadowLights;
+			let t = this.shownObjects();
+			o = this.renderer.compileAsync(t, this.camera, this.scene);
 		} catch {
 			o = Promise.resolve();
 		} finally {
@@ -17065,7 +17089,7 @@ var cm = class {
 			this.shadowsCurrent = !1;
 			return;
 		}
-		if (this.renderSuspended) {
+		if (this.renderSuspended || this.frameHeld) {
 			e || (this.shadowsCurrent = !1);
 			return;
 		}

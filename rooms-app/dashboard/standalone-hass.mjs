@@ -17,6 +17,8 @@ export function createStandaloneHass({
   // Home Assistant's words for a state (`hass.formatEntityState`).
   formatEntityState,
   language,
+  // Answers already asked for while the page starts (see `prefetchWS`).
+  prefetched,
 }) {
   let states = {};
   let connected = true;
@@ -29,7 +31,8 @@ export function createStandaloneHass({
     connected,
     language,
     ...(formatEntityState ? { formatEntityState } : {}),
-    callWS: (message) => connection.sendMessagePromise(message),
+    callWS: (message) =>
+      prefetched?.take(message) ?? connection.sendMessagePromise(message),
     callService: (domain, service, data, target) =>
       callService(connection, domain, service, data, target),
     hassUrl: (path = "") => new URL(path, origin).toString(),
@@ -53,6 +56,31 @@ export function createStandaloneHass({
       if (connected === value) return;
       connected = value;
       push();
+    },
+  };
+}
+
+/**
+ * Asks Home Assistant for what the card will request first, before the card
+ * exists. Each answer is handed out once: later requests, such as a reload
+ * after an edit, always ask again.
+ */
+export function prefetchWS(connection, messages) {
+  const answers = new Map();
+  for (const message of messages) {
+    // Named before sending: the connection adds its own `id` to the message.
+    const key = JSON.stringify(message),
+      answer = connection.sendMessagePromise(message);
+    // Whoever takes it sees the failure; nobody may, so keep it quiet here.
+    answer.catch(() => {});
+    answers.set(key, answer);
+  }
+  return {
+    take(message) {
+      const key = JSON.stringify(message),
+        answer = answers.get(key);
+      answers.delete(key);
+      return answer;
     },
   };
 }

@@ -49,7 +49,7 @@ test("a room kept on the device opens without downloading again", async (t) => {
   const kept = await sceneBlob(hass(), model, "phone", (p) => progress.push(p));
   assert.equal(calls.length, 1);
   assert.equal(await kept.text(), "model bytes");
-  assert.deepEqual(progress.at(-1), { loaded: 11, total: 11 });
+  assert.deepEqual(progress.at(-1), { loaded: 11, total: 11, stored: true });
 });
 
 test("a replaced room downloads once and replaces the stored copy", async (t) => {
